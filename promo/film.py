@@ -3,7 +3,7 @@ import asyncio, json, os, shutil, subprocess, sys, time
 from pathlib import Path
 from playwright.async_api import async_playwright
 HERE=Path(__file__).resolve().parent; REPO=HERE.parent; D=str(REPO/'out'/'promo')+'/'; Path(D).mkdir(parents=True,exist_ok=True)
-B='http://localhost:3131'; LEN=34.0 # seconds, keep it the same as L in sound.py
+B='http://localhost:3131'; LEN=24.0 # seconds, keep it the same as L in sound.py
 SEED="(()=>{let a=1234567;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})()"
 async def main(times):
     async with async_playwright() as p:
