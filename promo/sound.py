@@ -1,7 +1,7 @@
 import json, numpy as np
 from scipy.io import wavfile
 from scipy.signal import butter, sosfilt
-SR=48000; L=34.6; N=int(SR*L); rng=np.random.default_rng(5); music=np.zeros((N,2)); fx=np.zeros((N,2))
+SR=48000; L=34.0; N=int(SR*L); rng=np.random.default_rng(5); music=np.zeros((N,2)); fx=np.zeros((N,2))
 f=lambda m:440*2**((m-69)/12)
 def add(buf,t,s,g=1,pan=0):
     i=int(t*SR); 
@@ -18,36 +18,32 @@ def mallet(m,d=.5):t=T(d);w=2*np.pi*f(m);return (np.sin(w*t)*np.exp(-6*t)+.35*np
 def bass(m,d):t=T(d);w=2*np.pi*f(m);return flt(sum(np.sin(w*k*t)/k for k in (1,3,5,7)),700)*np.exp(-2.2*t)*env(len(t),.004,.03)
 def stab(ms,d):
     t=T(d);s=sum(sum(np.sin(2*np.pi*f(m)*dt*k*t+m)/k for k in range(1,8)) for m in ms for dt in (.997,1.003));return flt(s,2400)*np.exp(-5*t)*env(len(t),.006,.03)/len(ms)
-b=.5; CH=[(41,[60,64,69]),(43,[59,62,67]),(40,[59,62,67]),(45,[60,64,69])]
-MEL=[[(0,81),(.75,79),(1.5,76),(2,79),(3,81)],[(0,83),(.75,79),(1.5,74),(2.5,76),(3,79)],[(0,79),(.75,76),(1.5,71),(2,74),(3,76)],[(0,76),(.5,79),(1,81),(2,84),(2.75,83),(3.25,79)]]
-# build up under the messy chat
-for i in range(32):
-    t=i*.125; add(music,t,hat(),.05+.13*i/32,.3 if i%2 else -.3)
-for i in range(8): add(music,i*.5,bass(45,.3),.20+.02*i)
-for i,t in enumerate([2,2.5,3,3.25,3.5,3.625,3.75]): add(music,t,snare(),.12+.035*i)
-n=T(2.2); rise=flt(rng.standard_normal(len(n)),[1200,6000],'band')*(n/2.2)**2.4; add(music,1.78,rise*env(len(n),.01,.05),.16)
-# main groove, 4 to 28
-for bar in range(2,15):
-    t0=bar*2; root,ch=CH[(bar-2)%4]; full=bar not in(9,)
-    for k in (0,1,2,3): add(music,t0+k*b,kick(),.62)
-    for k in (1,3): add(music,t0+k*b,snare(),.34)
-    for k in range(8): add(music,t0+k*.25,hat(k%2),.12 if k%2 else .08,.25)
-    for k,m in ((0,0),(.75,0),(1.5,12),(2,0),(2.75,0),(3.5,12)): add(music,t0+k*b,bass(root+m,.3),.36)
-    for k in (.5,1.5,2.5,3.5): add(music,t0+k*b,stab(ch,.22),.11,-.2)
-    if bar>=4 or bar==3:
-        for k,m in MEL[(bar-2)%4]: add(music,t0+k*b,mallet(m),.17,.15);add(music,t0+k*b+.25,mallet(m,.3),.045,-.5)
-    if bar in(5,9,13):
-        for q in range(4): add(music,t0+1.5+q*.125,snare(),.14+.05*q)
-# last card: settle, then a clean ending
-for bar in range(15,17):
-    t0=bar*2;root,ch=CH[(bar-2)%4]
-    e=4 if bar==15 else 2
-    for k in (0,2): k<e and add(music,t0+k*b,kick(),.55)
-    for k in range(8): k<2*e and add(music,t0+k*.25,hat(),.07,.25)
-    for k in (0,.75,1.5,2,2.75): k<e and add(music,t0+k*b,bass(root,.3),.32)
-    for k,m in MEL[(bar-2)%4]: k<e and add(music,t0+k*b,mallet(m),.16,.15)
-for q,m in enumerate([60,64,67,72,76,79,84]): add(music,33+q*.06,mallet(m,1.5),.17,(q-3)/6)
-add(music,33,kick(),.6);add(music,33,bass(36,1.2),.4)
+# An original winter tune: bells, a trotting beat and sleigh bells. The beat starts when everything turns to Christmas.
+b=.5; START=1.34; CH=[(36,[60,64,67]),(45,[60,64,69]),(41,[60,65,69]),(43,[59,62,67])]
+MEL=[[(0,76),(.5,79),(1,84),(2,83),(2.5,81),(3,79)],[(0,81),(1,76),(1.5,77),(2,76),(3,72)],[(0,77),(.5,81),(1,84),(2,86),(2.5,84),(3,81)],[(0,83),(1,79),(1.5,81),(2,83),(3,86)]]
+def bell(m,d=1.4):t=T(d);w=2*np.pi*f(m);return (np.sin(w*t)*np.exp(-3.2*t)+.4*np.sin(w*2*t)*np.exp(-5*t)+.28*np.sin(w*2.76*t)*np.exp(-8*t)+.12*np.sin(w*5.4*t)*np.exp(-16*t))*env(len(t),.002,.05)
+def shake(a=1):t=T(.11);return sum(np.sin(2*np.pi*q*t+q) for q in (4180,5240,6630,7710,8850))/5*np.exp(-34*t)*env(len(t),.002)*a+flt(rng.standard_normal(len(t)),8200,'high')*np.exp(-48*t)*.22*a
+def clop(hi):t=T(.09);return np.sin(2*np.pi*(1150 if hi else 860)*t)*np.exp(-62*t)*env(len(t),.001)
+for q in range(4): add(music,.1+q*.3,bell([72,76,79,81][q],.9),.07,(q-1.5)/3)
+for bar in range(13):
+    t0=START+bar*2; root,ch=CH[bar%4]; ride=6<=bar<=8
+    for k in range(8): add(music,t0+k*.25,shake(1 if k%2==0 else .55),.3,.3 if k%2 else -.3)
+    if ride:
+        for k in range(8): add(music,t0+k*.25,clop(k%2==0),.17,-.15)
+    for k in (0,2): add(music,t0+k*b,kick(),.55)
+    for k in (1,3): add(music,t0+k*b,snare(),.2)
+    for k,m2 in ((0,0),(1,7),(2,0),(3,7)): add(music,t0+k*b,bass(root+m2+(12 if root<41 else 0),.34),.34)
+    for k in (.5,1.5,2.5,3.5): add(music,t0+k*b,stab(ch,.2),.1,-.25)
+    for k,m2 in MEL[bar%4]: add(music,t0+k*b,bell(m2),.12,.15); add(music,t0+k*b+.25,bell(m2,.6),.03,-.6); ride and add(music,t0+k*b,mallet(m2-12),.09,-.2)
+    if bar%4==3:
+        for q in range(4): add(music,t0+1.5+q*.125,snare(),.1+.04*q)
+for bar in range(13,16):
+    t0=START+bar*2; e=2 if bar==15 else 4; root,ch=CH[{13:0,14:2,15:3}[bar]]
+    for k in range(2*e): add(music,t0+k*.25,shake(.8 if k%2==0 else .4),.26,.3 if k%2 else -.3)
+    for k in range(0,e,2): add(music,t0+k*b,bass(root+(12 if root<41 else 0),.4),.32); add(music,t0+k*b,kick(),.45)
+    for k,m2 in MEL[{13:0,14:2,15:3}[bar]]: k<e and add(music,t0+k*b,bell(m2),.12,.15)
+for q,m2 in enumerate([60,67,72,76,79,84,88,91]): add(music,START+31+q*.055,bell(m2,1.6),.12,(q-3.5)/6)
+add(music,START+31,kick(),.55); add(music,START+31,bass(48,1.2),.36)
 # sounds that match the picture
 def fxs(k):
     if k in('pop','pop2'):t=T(.09);return np.sin(2*np.pi*(520*t+2600*t*t))*np.exp(-30*t)*env(len(t)),(.3 if k=='pop' else .2)
@@ -60,6 +56,17 @@ def fxs(k):
         for q,m in enumerate(ns):
             a=int(q*.07*SR);w=mallet(m,.6);s[a:a+len(w)]+=w
         return s,(.34 if k=='skip' else .42)
+    if k=='magic':
+        s=np.zeros(int(1.6*SR))
+        for q,m2 in enumerate([72,76,79,84,88,91,96,100,103]):
+            i=int(q*.045*SR);w=bell(m2,.9);s[i:i+len(w)]+=w
+        return s,.3
+    if k=='sleigh':
+        s=np.zeros(int(3.3*SR))
+        for q in range(20):
+            i=int(q*.155*SR);w=shake(1);s[i:i+len(w)]+=w*np.sin(np.pi*(q+1)/21)
+        return s,.75
+    if k=='wind':t=T(2.6);return flt(rng.standard_normal(len(t)),[350,2300],'band')*np.sin(np.pi*t/2.6)**1.5*(.7+.3*np.sin(9*t)),.42
     if k=='switch':t=T(.16);return flt(rng.standard_normal(len(t)),[1500,8000],'band')*np.sin(np.pi*t/.16)**2,.35
     if k=='click':t=T(.05);return (np.sin(2*np.pi*1700*t)*np.exp(-110*t)+np.sin(2*np.pi*320*t)*np.exp(-70*t))*env(len(t),.001),.8
     if k=='fall':t=T(.7);return np.sin(2*np.pi*(520*t-300*t*t))*np.exp(-3*t)*env(len(t),.01,.1),.2
