@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci && npm test && (cd win && go test .) && npm run build
+      - name: Open every stream graphic fresh, with every effect
+        run: node test/try-stream.mjs
       - name: Open the app and close it again
         shell: pwsh
         run: |

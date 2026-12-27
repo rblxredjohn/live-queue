@@ -1,5 +1,12 @@
 # What is new
 
+## 3.3.1
+
+* Fixed: stream graphics could freeze with everything stuck in the top left corner when they opened with snow, lights or other effects on
+* Graphics that get stuck now open again by themselves
+* New Refresh stream graphics button in the Setup tab, so you never have to touch the links in LIVE Studio
+* If one effect ever has a problem, the rest of your graphics keep going
+
 ## 3.3.0
 
 * Live Queue now tells you when there is a new version. Press Update now and it downloads, installs and opens again by itself

@@ -42,14 +42,16 @@ function studs(c) {
 const clock = { t: 0, timers: [], steps: new Set(), paints: new Set() };
 const after = (ms, fn) => { const j = { at: clock.t + ms, fn }; clock.timers.push(j); return j; };
 const cancel = (j) => { const i = clock.timers.indexOf(j); if (i >= 0) clock.timers.splice(i, 1); };
+const told = new Set(); // a problem in one effect is written down once, and everything else keeps moving
+function safely(f, v) { try { f(v); } catch (e) { const m = String(e?.message ?? e); if (!told.has(m)) { told.add(m); console.error('Live Queue:', e); } } }
 function advance(ms) {
   const end = clock.t + ms;
   while (clock.t < end - 1e-6) {
     const d = Math.min(8, end - clock.t); clock.t += d;
-    for (const j of clock.timers.filter((x) => x.at <= clock.t)) { cancel(j); j.fn(); }
-    for (const f of [...clock.steps]) f(d / 1000);
+    for (const j of clock.timers.filter((x) => x.at <= clock.t)) { cancel(j); safely(j.fn); }
+    for (const f of [...clock.steps]) safely(f, d / 1000);
   }
-  for (const f of clock.paints) f();
+  for (const f of clock.paints) safely(f);
 }
 function tween(ms, f, done, ease = (x) => x) {
   let t = 0; f(ease(0));
@@ -58,7 +60,7 @@ function tween(ms, f, done, ease = (x) => x) {
 }
 const backOut = (x) => 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2;
 if (params.has('film')) window.film = advance; // lets the pages be filmed frame by frame
-else { let last; const loop = (now) => { advance(Math.min(100, now - (last ?? now))); last = now; requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+else { let last; const loop = (now) => { requestAnimationFrame(loop); advance(Math.min(100, now - (last ?? now))); last = now; }; requestAnimationFrame(loop); }
 
 class Spring {
   constructor(v, k = 210, c = 21) { this.v = this.to = v; this.k = k; this.c = c; this.s = 0; }
@@ -150,7 +152,8 @@ function listen(onState, onSkip, wipe) {
       s = { ...s, status: showDone ? 'done' : s.status === 'done' ? 'open' : s.status };
     }
     const x = s.settings, sign = JSON.stringify([x.look, x.show, x.texts, x.extra, x.colors, x.fx, x.command, x.entryType, x.logo]);
-    if (sign !== look) { const first = look === undefined; look = sign; await useLook(s); await document.fonts.ready; useColors(s); if (!first) { wipe(); quiet = true; onState(s); after(60, () => { quiet = false; }); return; } }
+    if (sign !== look) { const first = look === undefined; look = sign; useColors(s); await useLook(s); await document.fonts.ready; // colors first: snow and lights need them from the very first frame
+      if (!first) { wipe(); quiet = true; onState(s); after(60, () => { quiet = false; }); return; } }
     useColors(s); onState(s);
   };
   let line = Promise.resolve(); const state = (s) => (line = line.then(() => go(s)).catch((e) => console.error(e))), skip = (m) => { line = line.then(() => onSkip(m)); };
@@ -163,4 +166,12 @@ function listen(onState, onSkip, wipe) {
   const es = new EventSource('/events');
   es.addEventListener('state', (e) => state(JSON.parse(e.data)));
   es.addEventListener('skip', (e) => skip(JSON.parse(e.data)));
+  es.addEventListener('refresh', () => location.reload()); // the button in the app
+  // If the picture is on screen but nothing has moved for a while, open it again. At most once a minute.
+  let seen = -1, still = 0;
+  setInterval(() => {
+    still = document.visibilityState === 'visible' && bricks.size && clock.t === seen ? still + 1 : 0; seen = clock.t; if (still < 4) return; still = 0;
+    try { if (Date.now() - (sessionStorage.getItem('reopened') ?? 0) < 60000) return; sessionStorage.setItem('reopened', Date.now()); } catch { return; }
+    location.reload();
+  }, 2000);
 }

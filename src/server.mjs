@@ -78,6 +78,7 @@ const actions = {
     if (tiktok.status.state === 'live') return { error: 'You are live. Update when your live is over.' };
     updater.install();
   },
+  refresh: () => { let pages = 0; for (const c of clients) if (!c.control) { send(c, 'refresh', {}); pages++; } return { ok: true, pages }; }, // every open stream graphic loads again
   checkUpdate: async () => { const r = await updater.check(); return { state: r.state, latest: r.latest, error: r.error }; },
   removeLogo: () => { queue.s.settings.logo = null; fs.rmSync(LOGO, { force: true }); changed(); },
   openLink: ({ url }) => { // the app opens outside links in your normal browser, and only these sites

@@ -44,6 +44,9 @@ const icy = () => mix(SNOW, '#8fcdfb', .5);
 const tints = (kind, colors) => ({ flakes: [SNOW, SNOW, icy()], snow: [SNOW], stars: [SKIN.front[0], mix(SKIN.front[0], '#ffffff', .45)], candy: [SKIN.show[0]] }[kind] ?? colors);
 const presents = () => [SKIN.show[0], ...LEVELS];
 
+// LIVE Studio can open a page before it has a size. Nothing is drawn until it has one.
+const ready = () => cv.width > 0 && cv.height > 0 && REM() > 0;
+
 // ---------- what falls down ----------
 const falling = [];
 function newFlake(anywhere) {
@@ -51,6 +54,7 @@ function newFlake(anywhere) {
   return { kind, front: Math.random() < .42, s: (a + (b - a) * near * near) * u, c: list[Math.floor(Math.random() * list.length)], x: rand(0, cv.width), y: anywhere ? rand(0, cv.height) : -.7 * u, v: (1.1 + 2.3 * near) * u, sway: rand(.15, .75) * u, w: rand(.5, 1.3), p: rand(0, TAU), r: rand(0, TAU), vr: kind === 'snow' ? 0 : rand(-1, 1) };
 }
 function moveFalling(d) {
+  if (!ready()) return;
   const on = FX.fall !== 'off' && LOOK.motion !== 'off', u = REM(), slow = LOOK.motion === 'calm' ? .55 : 1;
   const want = on ? Math.round(cv.width * cv.height / (u * u) * FX.amount / 100 * ({ snow: .24, flakes: .15 }[FX.fall] ?? .085)) : 0;
   if (falling.length > want) falling.length = want;
@@ -114,7 +118,7 @@ function drawLights() {
     cx.fillStyle = `rgba(255,255,255,${.25 + .6 * g})`; cx.beginPath(); cx.ellipse(x - .06 * u, y + .36 * u, .06 * u, .1 * u, .3, 0, TAU); cx.fill();
   });
 }
-function halo(c, u) { const k = `halo ${c} ${Math.round(u)}`; let p = pictures.get(k); if (!p) { p = document.createElement('canvas'); p.width = p.height = Math.ceil(u * 1.9); const g = p.getContext('2d'), m = p.width / 2, r = g.createRadialGradient(m, m, 0, m, m, m), b = mix(c, '#ffffff', .25); r.addColorStop(0, `${b}cc`); r.addColorStop(.4, `${b}55`); r.addColorStop(1, `${b}00`); g.fillStyle = r; g.fillRect(0, 0, p.width, p.width); pictures.set(k, p); } return p; }
+function halo(c, u) { const k = `halo ${c} ${Math.round(u)}`; let p = pictures.get(k); if (!p) { p = document.createElement('canvas'); p.width = p.height = Math.max(1, Math.ceil(u * 1.9)); const g = p.getContext('2d'), m = p.width / 2, r = g.createRadialGradient(m, m, 0, m, m, m), b = mix(c, '#ffffff', .25); r.addColorStop(0, `${b}cc`); r.addColorStop(.4, `${b}55`); r.addColorStop(1, `${b}00`); g.fillStyle = r; g.fillRect(0, 0, p.width, p.width); pictures.set(k, p); } return p; }
 
 // ---------- what flies when someone skips ----------
 const sparks = [];
@@ -166,6 +170,7 @@ clock.steps.add((d) => {
 let dirty = false, lastPaint = -1e9;
 clock.paints.add(() => {
   const busy = sparks.length || falling.length || sleigh;
+  if (!ready()) return;
   if (!busy && !dirty && (!LIGHTS || clock.t - lastPaint < 70)) return; // lights alone need far fewer pictures a second
   lastPaint = clock.t; dirty = !!busy; cx.clearRect(0, 0, cv.width, cv.height); bx.clearRect(0, 0, bv.width, bv.height);
   drawFalling(); if (LIGHTS) drawLights(); if (sleigh) drawSleigh();

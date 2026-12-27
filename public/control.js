@@ -147,6 +147,7 @@ $('clearGifts').onclick = async () => { if (await ask('Clear all saved gifts? Th
 document.addEventListener('click', (e) => { const a = e.target.closest('a[href^="https:"]'); if (a && S?.app) { e.preventDefault(); act('openLink', { url: a.href }); } });
 addEventListener('beforeunload', (e) => { if (S?.app && S.tiktok.state === 'live') { e.preventDefault(); e.returnValue = ''; } });
 $('keyForm').onsubmit = (e) => { e.preventDefault(); act('key', { value: $('key').value }); $('key').value = ''; toast('Saved'); };
+$('refresh').onclick = async () => { const r = await act('refresh'); if (r.ok) toast(r.pages ? `Refreshed ${r.pages} open graphic${r.pages === 1 ? '' : 's'}` : 'No stream graphic is open right now'); };
 $('linkKind').onchange = () => { linkSign = ''; drawLinks(S); };
 
 // ---------- coin levels ----------
