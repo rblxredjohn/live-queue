@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Live Queue</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="/icon.png">
+<link rel="stylesheet" href="/base.css"><link rel="stylesheet" href="/control.css"></head>
+<body>
+<header>
+  <img src="/icon.png" alt="" width="38" height="38">
+  <nav id="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="queue">Queue</button><button role="tab" data-tab="coins">Coins</button><button role="tab" data-tab="design">Design</button><button role="tab" data-tab="words">Words</button><button role="tab" data-tab="setup">Setup</button>
+  </nav>
+  <p id="status" role="status"></p>
+  <form id="connect"><input id="username" aria-label="Your TikTok username" autocomplete="off" spellcheck="false" placeholder="@yourtiktokname" maxlength="80"><button class="main" id="connectBtn">Connect</button></form>
+</header>
+<p id="lost" hidden>The queue is not running. Close this window and open the app again. Your list is saved.</p>
+
+<main>
+  <section class="tab two" data-page="queue">
+    <div>
+      <div id="stopped" hidden>
+        <div><h2>The queue is stopped</h2><p>Your live shows the “<span id="stoppedSign"></span>” sign. Nobody can join, and gifts sent now are saved for next time.</p></div>
+        <div class="row"><button id="reopen"></button><button id="fresh">Start a new queue</button></div>
+      </div>
+      <div class="now">
+        <div class="nowText"><p class="small" id="nowLabel"></p><p class="nowName" id="nowName"></p><p class="small" id="nowMeta"></p><div class="row" id="nowButtons"></div></div>
+        <button id="next"></button>
+      </div>
+      <div class="bar">
+        <h2>Waiting <span id="count"></span></h2>
+        <form id="add"><input id="addName" placeholder="Add someone by hand" aria-label="Add someone by hand" maxlength="60"><button>Add</button></form>
+        <button id="pause"></button><button id="stop" class="stop">Stop queue</button>
+      </div>
+      <ol id="list"></ol>
+      <p id="empty"></p>
+      <details id="playedBox"><summary>Already done <span id="playedCount"></span></summary><ul id="played" class="plain"></ul></details>
+    </div>
+    <aside>
+      <section id="giftsBox" hidden><h2>Saved gifts</h2><p class="hint">These people sent coins but are not in the queue. It counts as soon as they join.</p><ul id="gifts" class="plain"></ul><button id="clearGifts">Clear saved gifts</button></section>
+      <section><h2>What happened</h2><ul id="log" class="plain"></ul></section>
+      <section><h2>Practice</h2><p class="hint">Try it without going live. Practice people are removed when you start a new queue.</p>
+        <div class="row"><button id="practiceJoin">Viewer joins</button></div><p class="hint gap">The last practice viewer sends this many coins:</p><div class="row" id="practiceGifts"></div></section>
+      <section><button id="reset" class="danger">Start a new queue</button></section>
+    </aside>
+  </section>
+
+  <section class="tab two" data-page="coins" hidden>
+    <div class="panel">
+      <h2>Coin levels</h2>
+      <p class="hint">Coins add up, and viewers always get the best deal for what they sent. Pick the price, the spots and the color of each level.</p>
+      <form id="levels"><div id="levelRows"></div>
+        <div class="level front"><input type="color" id="frontColor" aria-label="Color for skipping the whole queue"><input type="number" min="2" id="frontCoins" aria-label="Coins to skip the whole queue"><span>coins skip the whole queue</span></div>
+        <p id="levelNote" class="hint" hidden></p>
+        <div class="row"><button type="button" id="addLevel">Add a level</button><button class="main" id="saveLevels" disabled>Save levels</button></div>
+      </form>
+    </div>
+    <div class="spot"></div>
+  </section>
+
+  <section class="tab two" data-page="design" hidden>
+    <div class="cols">
+      <div class="panel wide"><h2>Color themes</h2><div class="row" id="themes"></div></div>
+      <div class="panel"><h2>Colors</h2><div class="colors" id="colors"></div><button data-reset="colors">Reset colors</button></div>
+      <div class="panel"><h2>Style</h2>
+        <label class="set"><span>Shape</span><select data-set="look.shape"><option value="brick">Toy bricks</option><option value="flat">Rounded</option><option value="block">Square</option></select></label>
+        <label class="set"><span>Title font</span><select data-set="look.titleFont" id="titleFont"></select></label>
+        <label class="set"><span>Text font</span><select data-set="look.listFont" id="listFont"></select></label>
+        <label class="set"><span>Size of the list <output></output></span><input type="range" min="80" max="130" step="5" data-set="look.size" data-unit="%"></label>
+        <label class="set"><span>How solid <output></output></span><input type="range" min="30" max="100" step="5" data-set="look.solid" data-unit="%"></label>
+        <button data-reset="look">Reset style</button>
+      </div>
+      <div class="panel"><h2>Animation</h2>
+        <label class="set"><span>Movement</span><select data-set="look.motion"><option value="full">Everything moves</option><option value="calm">Calm</option><option value="off">No movement</option></select></label>
+        <label class="set"><span>Each message stays <output></output></span><input type="range" min="3" max="20" data-set="look.seconds" data-unit=" sec"></label>
+        <label class="check"><input type="checkbox" data-set="show.confetti"><span>Flying bricks when someone skips</span></label>
+      </div>
+      <div class="panel"><h2>Show on stream</h2><div id="shows"></div>
+        <label class="set"><span>People in the list</span><input type="number" min="1" max="12" data-set="overlayCount"></label></div>
+      <div class="panel"><h2>Your picture</h2><p class="hint">A logo or character for the banner. PNG with a see through background looks best.</p>
+        <div class="row"><img id="logoNow" alt="Your picture" hidden><label class="pick">Choose a picture<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/gif"></label><button id="logoOff" class="danger" hidden>Remove</button></div></div>
+    </div>
+    <div class="spot"></div>
+  </section>
+
+  <section class="tab two" data-page="words" hidden>
+    <div class="cols">
+      <div class="panel wide"><h2>Every word on stream</h2>
+        <p class="hint">Write them in any language. Leave a line empty to hide it. These fill in by themselves: <b>{join}</b> your join word, <b>{game}</b> what viewers type, <b>{viewer}</b> their name, <b>{spots}</b> 5 spots, <b>{count}</b> a number, <b>{place}</b> their new place, <b>{coins}</b> the price.</p></div>
+      <div class="panel wide"><h2>Your own messages</h2><p class="hint">Shown in turn with the others, for example “Follow for more reviews”. The second line is optional.</p><div id="extras"></div><button id="addExtra">Add a message</button></div>
+      <div id="words" class="cols wide"></div>
+      <div class="panel wide"><button data-reset="words">Reset all words</button></div>
+    </div>
+    <div class="spot"></div>
+  </section>
+
+  <section class="tab three" data-page="setup" hidden>
+    <div class="panel"><h2>Links for your stream</h2>
+      <p class="hint">In TikTok LIVE Studio, choose Add source, then Link. Changes you make in this app show up on stream by themselves.</p>
+      <div id="links"></div>
+      <label class="set"><span>Links for</span><select id="linkKind"><option value="studio">LIVE Studio</option><option value="backup">LIVE Studio, if refused</option><option value="obs">OBS</option></select></label>
+    </div>
+    <div class="panel"><h2>Queue rules</h2>
+      <label class="set"><span>Word viewers type to join</span><input data-set="command" maxlength="16" spellcheck="false"></label>
+      <label class="set"><span>After it, they type</span><select data-set="entryType"><option value="game">Roblox game name</option><option value="username">Roblox username</option></select></label>
+      <label class="set"><span>Most people in the queue</span><input type="number" min="0" data-set="maxQueue"></label><p class="hint">0 means no limit. Gifters can still join a full queue.</p>
+      <label class="check"><input type="checkbox" data-set="passNameless"><span>Next passes over people with no name yet. They keep their spot.</span></label>
+      <label class="check"><input type="checkbox" data-set="oncePerLive"><span>One turn per viewer until you start a new queue</span></label>
+      <h2 class="next">Sounds</h2><p class="hint">Played by this app on your PC. Viewers hear them if your stream includes PC sound.</p>
+      <label class="check"><input type="checkbox" data-set="sounds.join"><span>Someone joins</span><button type="button" data-play="join">Play</button></label>
+      <label class="check"><input type="checkbox" data-set="sounds.skip"><span>Someone skips spots</span><button type="button" data-play="skip">Play</button></label>
+      <label class="check"><input type="checkbox" data-set="sounds.front"><span>Someone skips the whole queue</span><button type="button" data-play="front">Play</button></label>
+      <label class="set"><span>Volume <output></output></span><input type="range" min="0" max="100" step="5" data-set="sounds.volume" data-unit="%"></label>
+    </div>
+    <div class="panel"><h2>Connection key</h2>
+      <p class="hint">You only need this if the status at the top says so. Make a free account at <a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>, copy the key and paste it here. It is saved only on this computer.</p>
+      <form id="keyForm" class="field"><input id="key" type="password" autocomplete="off" aria-label="Connection key"><button>Save key</button></form><p class="hint" id="keyState"></p>
+      <div id="blockedBox" hidden><h2 class="next">Blocked viewers</h2><ul id="blocked" class="plain"></ul></div></div>
+  </section>
+</main>
+
+<div id="preview" hidden><div class="seg" id="previewKind"><button data-view="list">Queue list</button><button data-view="slim">Slim banner</button><button data-view="banner">Banner</button></div>
+  <div id="frameBox"><iframe id="frame" title="Preview of your stream graphics" tabindex="-1"></iframe></div>
+  <div class="row"><button data-send="skip">Play a skip</button><button data-send="front">Play a whole queue skip</button><button id="showDone">Show the stop sign</button></div><p class="hint">With an empty queue, the preview uses made up people.</p></div>
+
+<p id="toast" role="alert" hidden></p>
+<dialog id="ask"><form method="dialog"><p id="askText"></p><input id="askInput" maxlength="60"><div class="row"><button value="yes" class="main" id="askYes"></button><button value="no" type="button" id="askNo">Cancel</button></div></form></dialog>
+<script src="/sizes.js"></script><script src="/control.js"></script>
+</body></html>

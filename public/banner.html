@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Banner on stream</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/brick.css">
+<style>
+  html { font-size: calc(100vw / 27); }
+  .mid .face { justify-content: center; text-align: center; }
+  .two .face { flex-direction: column; justify-content: center; gap: .1rem; }
+  .two .a { font-weight: 800; line-height: 1.12; white-space: nowrap; } .two .b { font-weight: 600; line-height: 1.2; white-space: nowrap; }
+  .cell .face { flex-direction: column; justify-content: center; gap: .12rem; padding: 0 .2rem .18rem; }
+  body.tall[data-shape=brick] .cell .face, body.tall[data-shape=brick] .two .face { padding-bottom: .52rem; }
+  .cell .cost { display: flex; align-items: center; gap: .22rem; }
+  .cell .gets { font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .cell .coin { width: .92em; height: .92em; }
+  .big i { font-style: normal; display: inline-block; white-space: pre; }
+  #logo { position: absolute; object-fit: contain; object-position: right bottom; z-index: 1; transition: opacity .3s; }
+</style></head>
+<body><div id="stage"></div><canvas id="sparks"></canvas>
+<script src="/sizes.js"></script><script src="/brick.js"></script>
+<script>
+const slim = params.has('slim'), still = params.has('still'), X = .5, W = 26;
+document.body.classList.toggle('tall', !slim);
+let S = null, sign = '', titleB, smallB, infoB, sayB, logo, cells = [], page = 0, timers = [];
+const later = (ms, fn) => { timers.push(after(ms, fn)); };
+function wipe() { for (const b of [...bricks]) b.remove(); logo?.remove(); logo = titleB = smallB = infoB = sayB = null; cells = []; timers = []; clock.timers.length = 0; sparks.length = 0; S = null; }
+
+const letters = (b, text, size, max) => { const t = el('big deep'); for (const ch of text) { const i = document.createElement('i'); i.textContent = ch; t.append(i); } b.face.append(t); fit(t, size, max); return t; };
+function writeTitle() {
+  titleB.fill(); titleB.el.classList.remove('two'); titleB.paint(SKIN.show);
+  const words = slim ? `${say('title1').replace(/^i['’]m /i, '')} ${say('title2')}`.trim().replace(/^\p{L}/u, (c) => c.toUpperCase()) : say('title2'), left = slim && S.settings.logo ? 2.9 : 0;
+  titleB.face.style.paddingLeft = left ? `${left + .4}rem` : ''; letters(titleB, words, slim ? 1.75 : 3.1, W - 1.6 - left); if (logo && slim) logo.style.opacity = 1;
+}
+function two(b, p) {
+  b.paint(p.skin ?? SKIN.info); b.face.style.paddingLeft = ''; const a = el(p.sign ? 'big deep' : 'a', p.a), c = el('b', p.b ?? ''); b.fill(a, ...(p.b ? [c] : []));
+  const room = b.w - 1.8; fit(a, p.b ? (slim ? 1.35 : 1.62) : (slim ? 1.65 : 1.9), room); if (p.b) fit(c, slim ? 1.02 : 1.28, room);
+}
+function infoPages() {
+  if (S.status === 'done') return [{ a: say('doneTitle'), b: say('doneText'), sign: true, skin: SKIN.show }];
+  const join = S.status === 'paused' ? { a: say('pausedA'), b: say('pausedB') } : slim ? { a: say('joinA'), b: say('joinB') } : TEXT.joinB ? { a: say('joinB'), b: say('joinA') } : { a: say('joinA') };
+  return [join, ...(TEXT.offerA && SHOW.cells ? [{ a: say('offerA'), b: say('offerB') }] : []), ...S.settings.extra.map((m) => ({ a: say(m.a), b: say(m.b) }))];
+}
+function addLogo(x, y, w, h) {
+  if (!S.settings.logo) return; logo = new Image(); logo.id = 'logo'; logo.alt = ''; logo.src = `/logo?v=${S.settings.logo.v}`;
+  logo.style.cssText = `left:${x}rem;top:${y}rem;width:${w}rem;height:${h}rem;${slim ? 'object-position:center;z-index:60' : ''}`; $('stage').append(logo);
+}
+
+function build(first) {
+  timers.forEach(cancel); timers = []; for (const b of [titleB, smallB, infoB, sayB, ...cells]) b?.remove(); logo?.remove(); cells = []; logo = titleB = smallB = infoB = sayB = null; page = 0;
+  let y = TOP, k = 0; const done = S.status === 'done', put = (b) => { b.y.to = b.y.v = y; if (!still) b.drop(-8, 100 + 120 * k++); return b; };
+  if (!slim && (TEXT.title1 || S.settings.logo)) {
+    let right = 1.8;
+    if (TEXT.title1) { smallB = new Brick({ w: 13, h: 2.3, x: 1.8, z: 1, cls: 'mid' }); const t = el('', say('title1')); t.style.cssText = 'font-weight:800;white-space:nowrap'; smallB.fill(t); fit(t, 1.55, 17); smallB.size(Math.min(20, t.scrollWidth / REM() + 1.9), 2.3); put(smallB); right += smallB.w + .6; }
+    addLogo(Math.max(right, 19), .15, 25.6 - Math.max(right, 19), y + 2.3 - .15 + STEP * .2); y += 2.3 + STEP;
+  }
+  if (SHOW.title || (slim && done)) { titleB = new Brick({ w: W, h: slim ? 2.9 : 3.9, x: X, z: 2, cls: 'mid' }); if (slim) addLogo(X + .4, y + .22, 2.7, 2.3); writeTitle(); put(titleB); y += titleB.h + STEP; }
+  if ((!slim && (SHOW.signs || done)) || (slim && still)) { infoB = new Brick({ w: slim ? W : 23.4, h: slim ? 2.1 : 3.9, x: slim ? X : 1.8, z: 3, cls: 'two' }); two(infoB, slim ? { a: [say('joinA'), say('joinB')].filter(Boolean).join('. ') } : infoPages()[0]); put(infoB); y += infoB.h + STEP; }
+  if (done) { if (slim) stopSlim(y, first); return; }
+  if (SHOW.cells) addCells(y, put);
+  if (still) return;
+  const ms = LOOK.seconds * 1000; later(ms * (slim ? 1.3 : 1), turn); if (LOOK.motion === 'full') { later(6500, wave); later(11000, titleWave); }
+}
+function addCells(y, put) {
+  const all = levels(S), { cols, h } = Sizes.cells(S.settings, slim), gap = .12, w = (W - gap * (cols - 1)) / cols;
+  const inner = w - .7, probe = el('big', n(all[all.length - 1].coins)); $('stage').append(probe); probe.style.cssText = 'position:absolute;visibility:hidden'; const want = slim ? 1.3 : 1.45;
+  probe.style.fontSize = `${want}rem`; const need = probe.scrollWidth / REM() + want * 1.12, size = Math.min(want, want * inner / need); probe.remove();
+  const words = all.map((l) => (l.level === 'front' ? say(slim ? 'slimAll' : 'cellAll') : say(slim ? 'slimCell' : 'cell', { spots: spots(l.spots), count: n(l.spots) })));
+  all.forEach((l, i) => {
+    const b = new Brick({ w, h, x: X + (i % cols) * (w + gap), z: 10 + Math.floor(i / cols), cls: 'cell', skin: skinOf(l.level) });
+    const cost = el('cost big'), c = el('coin'); cost.style.fontSize = `${size}rem`; cost.append(c, n(l.coins)); const g = el('gets', words[i]);
+    b.fill(cost, g); fit(g, slim ? 1.02 : 1.1, w - .5); b.level = l.level; b.coin = c;
+    b.y.to = y + Math.floor(i / cols) * (h + STEP); b.y.v = b.y.to; if (!still) b.drop(-10, 500 + i * 90);
+    cells.push(b);
+  });
+}
+function turn() { // show the next message
+  const list = infoPages(), ms = LOOK.seconds * 1000; page++;
+  if (slim) { if (!titleB) return; const i = page % (list.length + 1), p = i ? list[i - 1] : null; if (SHOW.signs) titleB.swap(() => { if (logo) logo.style.opacity = p ? 0 : 1; if (p) { titleB.el.classList.add('two'); two(titleB, p); } else writeTitle(); }); later(p ? ms : ms * 1.3, turn); }
+  else if (infoB) { if (list.length > 1) infoB.swap(() => two(infoB, list[page % list.length])); later(ms, turn); }
+}
+function wave() { cells.forEach((b, i) => later(i * 110, () => { b.hop(8); tween(620, (k) => { b.coin.style.transform = `scaleX(${Math.cos(k * Math.PI * 4).toFixed(3)})`; }); })); later(9000, wave); }
+function titleWave() {
+  const t = titleB?.face.querySelector('.big'); if (t) [...t.children].forEach((c, i) => later(i * 45, () => tween(430, (k) => { c.style.transform = `translateY(${(-.2 * Math.sin(k * Math.PI)).toFixed(3)}em)`; })));
+  later(13000, titleWave);
+}
+function stopSlim(y, first) {
+  titleB.fill(); titleB.el.classList.remove('two'); titleB.face.style.paddingLeft = ''; titleB.paint(SKIN.show); if (logo) logo.style.opacity = 0; letters(titleB, say('doneTitle'), 2.1, W - 1.8);
+  if (!TEXT.doneText) return;
+  sayB = new Brick({ w: W, h: 2.7, x: X, z: 20, cls: 'mid' }); const t = el('', say('doneText')); t.style.cssText = 'font-weight:700;white-space:nowrap'; sayB.fill(t); fit(t, 1.4, W - 1.6); sayB.y.to = sayB.y.v = y; if (!still) sayB.drop(-8, first ? 300 : 900);
+}
+function stop() {
+  if ((slim && !titleB) || (!slim && !infoB)) return build();
+  timers.forEach(cancel); timers = []; cells.forEach((b, i) => b.tumble(i * 80)); cells = [];
+  const y = titleB ? titleB.y.to + titleB.h + STEP : TOP;
+  if (slim) titleB.swap(() => { stopSlim(y); burst(13.5, 3, LEVELS, 30, 1.1); });
+  else infoB.swap(() => { two(infoB, infoPages()[0]); infoB.land(); burst(13.5, infoB.y.to + 2, LEVELS, 44, 1.3); });
+}
+function draw(s) {
+  const was = S; S = s; const now = JSON.stringify([s.settings.tiers, s.settings.frontCoins]);
+  if (!was || now !== sign) { sign = now; return build(!was); }
+  if (was.status === s.status) return;
+  if (s.status === 'done') stop(); else build();
+}
+listen(draw, (m) => { const b = cells.find((x) => x.level === m.level); if (!b) return; b.z += 40; if (LOOK.motion !== 'off') b.grow.s += 6; b.hop(9); burst(b.x.to + b.w / 2, b.y.to + 1, m.front ? party() : [b.color, SKIN.front[0], '#ffffff'], m.front ? 60 : 18, m.front ? 1.5 : 1); after(700, () => { b.z -= 40; }); }, wipe);
+</script></body></html>

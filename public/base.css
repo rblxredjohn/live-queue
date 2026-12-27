@@ -1,0 +1,13 @@
+@font-face { font-family: Rubik; src: url(rubik.woff2) format('woff2'); font-weight: 300 900; font-display: block;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: Rubik; src: url(rubik-ext.woff2) format('woff2'); font-weight: 300 900; font-display: block;
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+1EF2-1EFF; }
+:root {
+  --blue: #0d69ac; --blue-dark: #094a7a;
+  --yellow: #f5cd30; --yellow-dark: #c79f12;
+  --green: #287f47; --green-dark: #1a5830;
+  --red: #b3241a; --ink: #16283f;
+}
+* { box-sizing: border-box; margin: 0; }
+body { font-family: Rubik, 'Segoe UI', system-ui, sans-serif; color: var(--ink); }
+[hidden] { display: none !important; }

@@ -1,0 +1,29 @@
+@import url(base.css);
+@font-face { font-family: Bungee; src: url(bungee.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: Lilita; src: url(lilita.woff2) format('woff2'); font-weight: 400 900; font-display: block; }
+@font-face { font-family: Titan; src: url(titan.woff2) format('woff2'); font-weight: 400 900; font-display: block; }
+@font-face { font-family: Pixel; src: url(pixel.woff2) format('woff2'); size-adjust: 76%; font-weight: 400 900; font-display: block; }
+@font-face { font-family: Russo; src: url(russo.woff2) format('woff2'); font-weight: 400 900; font-display: block; }
+@font-face { font-family: Fredoka; src: url(fredoka.woff2) format('woff2'); font-weight: 400 900; font-display: block; }
+@font-face { font-family: Cinzel; src: url(cinzel.woff2) format('woff2'); size-adjust: 91%; font-weight: 400 900; font-display: block; }
+@font-face { font-family: Bangers; src: url(bangers.woff2) format('woff2'); font-weight: 400 900; font-display: block; }
+@font-face { font-family: Oswald; src: url(oswald.woff2) format('woff2'); font-weight: 400 900; font-display: block; }
+body { background: transparent; overflow: hidden; font-family: var(--list-font, Rubik), Rubik, 'Segoe UI', sans-serif; }
+body.preview { background: linear-gradient(170deg, #6fb0dc, #a5d5ec 48%, #5f9a52 48.2%, #4c8343); }
+body[data-shape=flat] .studs, body[data-shape=block] .studs { display: none; }
+body[data-shape=flat] .brick > .face { border-radius: .5rem; box-shadow: inset 0 .05rem 0 rgba(255,255,255,.3), inset 0 -.12rem 0 rgba(0,0,0,.16); }
+body[data-shape=block] .brick > .face { border-radius: 0; box-shadow: none; }
+body:not([data-shape=brick]) .brick > .face { padding-bottom: 0; }
+body.solid { background: #cfe0ee; }
+#stage { position: relative; width: 100vw; height: 100vh; }
+#sparks { position: fixed; left: 0; top: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 500; }
+.brick { position: absolute; left: 0; top: 0; transform-origin: 50% 100%; will-change: transform; }
+.brick > .studs { position: absolute; left: 0; right: 0; top: -.88rem; height: .9rem; background-repeat: round no-repeat; background-size: 1.75rem .9rem; }
+.brick > .face { position: relative; height: 100%; overflow: hidden; border-radius: 0 0 .14rem .14rem; display: flex; align-items: center; gap: .4rem; padding: 0 .6rem .16rem;
+  box-shadow: inset 0 .07rem 0 rgba(255,255,255,.42), inset .08rem 0 0 rgba(255,255,255,.16), inset -.08rem 0 0 rgba(0,0,0,.14), inset 0 -.2rem 0 rgba(0,0,0,.24); }
+.brick .shine { position: absolute; top: -20%; left: 0; width: 2.2rem; height: 140%; background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.75), rgba(255,255,255,0)); transform: translateX(-6rem); }
+.big { font-family: var(--title-font, Bungee), Rubik, 'Segoe UI', sans-serif; font-weight: var(--title-weight, 400); line-height: 1; white-space: nowrap; }
+.big.deep { text-shadow: 0 .028em 0 var(--deep), 0 .056em 0 var(--deep), 0 .084em 0 var(--deep); }
+.cut { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.col { display: flex; flex-direction: column; min-width: 0; }
+.coin { flex: none; display: inline-block; width: 1em; height: 1em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='13' r='11' fill='%239a6200'/%3E%3Ccircle cx='12' cy='11.8' r='11' fill='%23ffd34d' stroke='%23845200' stroke-width='1.4'/%3E%3Ccircle cx='12' cy='11.6' r='8' fill='%23f2a900'/%3E%3Cpath d='M8.4 8h7.2v7.2H8.4z' fill='%23ffe9a3'/%3E%3C/svg%3E") center/contain no-repeat; }

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Queue on stream</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/brick.css">
+<style>
+  html { font-size: calc(100vw / 17); }
+  .row .face { font-size: calc(1rem * var(--k, 1)); }
+  .row .no { font-family: var(--title-font, Bungee), Rubik, sans-serif; font-weight: var(--title-weight, 400); font-size: .95em; width: 1.42em; flex: none; }
+  .row .name { flex: 1; min-width: 0; font-weight: 700; line-height: 1.25; }
+  .row .name.none { font-weight: 500; opacity: .82; }
+  .row .gave { display: flex; align-items: center; gap: .2rem; font-family: var(--title-font, Bungee), Rubik, sans-serif; font-weight: var(--title-weight, 400); font-size: .82em; }
+  .now .face { flex-direction: column; align-items: stretch; justify-content: center; gap: .16rem; padding-bottom: .5rem; }
+  .now .top { display: flex; align-items: center; gap: .4rem; font-size: .84rem; font-weight: 600; }
+  .now .top > :nth-child(2) { white-space: nowrap; }
+  .now .dot { width: .58rem; height: .58rem; border-radius: 50%; background: var(--dot, #d62a2a); flex: none; }
+  .now .from { margin-left: auto; max-width: 7.4rem; font-weight: 500; }
+  .now .title { font-weight: 800; font-size: 1.4rem; line-height: 1.14; overflow-wrap: anywhere; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .more .face { font-size: .84rem; font-weight: 600; justify-content: center; }
+  .how .face { flex-direction: column; justify-content: center; gap: .1rem; text-align: center; }
+  .how .a { font-weight: 800; font-size: 1.24rem; line-height: 1.2; max-width: 100%; display: flex; align-items: center; justify-content: center; gap: .3rem; }
+  .how .b { font-weight: 600; font-size: .96rem; line-height: 1.2; max-width: 100%; }
+  .done .face { flex-direction: column; justify-content: center; gap: .15rem; text-align: center; }
+  .done .say { font-weight: 700; font-size: 1.02rem; line-height: 1.22; margin-top: .45rem; padding: 0 .3rem; text-wrap: balance; }
+</style></head>
+<body><div id="stage"></div><canvas id="sparks"></canvas>
+<script src="/sizes.js"></script><script src="/brick.js"></script>
+<script>
+const X = .25, W = 16.5; let ROW = 1.95;
+const rows = new Map();
+let S = null, nowB = null, nowId = null, moreB = null, howB = null, doneB = null, page = -1, pageTimer = null, alerts = [], alerting = null, lifted = new Map();
+function wipe() { for (const b of [...bricks]) b.remove(); rows.clear(); nowB = moreB = howB = doneB = null; clock.timers.length = 0; alerts = []; alerting = null; page = -1; S = null; sparks.length = 0; }
+
+function rowFor(e) {
+  const b = new Brick({ w: W, h: ROW, x: X, cls: 'row', skin: skinOf(e.level) });
+  b.no = el('no'); b.name = el('name cut'); b.gave = el('gave'); b.fill(b.no, b.name, b.gave);
+  return b;
+}
+function writeRow(b, e, i) {
+  b.no.textContent = i + 1;
+  b.name.textContent = e.roblox || say('noGame', { viewer: e.nickname });
+  b.name.classList.toggle('none', !e.roblox);
+  const show = SHOW.coins && (e.level === 'front' || e.level >= 0);
+  if (b.shown !== (show ? e.coins : 0)) { b.shown = show ? e.coins : 0; const c = el('coin'); b.gave.replaceChildren(...(show ? [c, n(e.coins)] : [])); }
+  b.paint(skinOf(e.level));
+}
+
+function draw(s) {
+  const first = !S, old = S, was = new Map((old?.queue ?? []).map((e, i) => [e.id, i]));
+  S = s; const done = s.status === 'done'; ROW = Sizes.row(s.settings);
+  const total = Sizes.list(s.settings);
+  document.documentElement.style.fontSize = `min(calc(100vw / 17), calc(100vh / ${total.toFixed(2)}))`;
+  let y = TOP; document.documentElement.style.setProperty('--dot', SKIN.show[0]);
+
+  // the game being reviewed
+  if (s.current && SHOW.now) {
+    const c = s.current, text = JSON.stringify([c.id, c.roblox, s.settings.entryType]);
+    const write = () => {
+      const top = el('top'), title = el('title', c.roblox || c.nickname);
+      top.append(el('dot'), el('', say('nowLabel')), el('from cut', SHOW.sender && c.roblox && c.nickname !== c.roblox ? c.nickname : ''));
+      nowB.fill(top, title); nowB.size(W, title.scrollHeight / REM() > 2.2 ? 5.1 : 3.4);
+    };
+    if (!nowB) { nowB = new Brick({ w: W, h: 3.4, x: X, y, z: 5, cls: 'now' }); nowB.text = text; write(); nowB.drop(-8, first ? 100 : 0); }
+    else if (nowB.text !== text) { nowB.text = text; write(); nowB.grow.s += 1.2; nowB.land(); burst(8.5, y + 1.5, [SKIN.info[0], SKIN.show[0], SKIN.wait[0]], 14, .8); }
+    nowB.paint(SKIN.info); y += nowB.h + STEP;
+  } else if (nowB) { nowB.tumble(); nowB = null; }
+
+  // the people waiting
+  const shown = done ? [] : s.queue.slice(0, s.settings.overlayCount), keep = new Set(shown.map((e) => e.id)), here = new Map(s.queue.map((e, i) => [e.id, i]));
+  for (const [id, b] of rows) if (!keep.has(id)) {
+    rows.delete(id); b.gone = true;
+    if (done) b.tumble(rows.size * 70);
+    else if (s.current?.id === id) { b.z = 4; b.y.to = TOP + .5; tween(260, (k) => { b.alpha = 1 - k * k; }, () => b.remove()); }
+    else if (here.has(id)) { b.z = 2; b.y.to += ROW + STEP; tween(260, (k) => { b.alpha = 1 - k; }, () => b.remove()); }
+    else { b.x.to = -20; tween(420, (k) => { b.alpha = 1 - k * k; }, () => b.remove()); }
+  }
+  const base = y;
+  shown.forEach((e, i) => {
+    let b = rows.get(e.id); const to = base + i * (ROW + STEP);
+    if (!b) {
+      b = rowFor(e); rows.set(e.id, b); b.y.to = to;
+      if (first || old?.status === 'done') b.drop(-6 - i, 250 + i * 110);
+      else if (lifted.has(e.id)) b.y.v = base + s.settings.overlayCount * (ROW + STEP) + 2;
+      else if (was.has(e.id)) { b.y.v = to + ROW + STEP; b.alpha = 0; tween(260, (k) => { b.alpha = k; }); }
+      else { b.y.v = to; b.x.v = 18; }
+    }
+    b.y.to = to; b.z = 10 + i; writeRow(b, e, i);
+    if (lifted.has(e.id)) {
+      b.z = 100; b.grow.to = 1.07; b.turn.s = -60; b.y.k = 95; b.y.c = 15;
+      after(650, () => { b.grow.to = 1; b.y.k = 210; b.y.c = 21; if (!b.gone) { b.land(); b.z = 10 + i; burst(8.5, to + 1, [b.color, SKIN.front[0], '#ffffff'], 16); } });
+      lifted.delete(e.id);
+    }
+  });
+  y = base + shown.length * (ROW + STEP);
+
+  const extra = done ? 0 : s.queue.length - shown.length;
+  if (extra > 0 && SHOW.more) {
+    if (!moreB) { moreB = new Brick({ w: W, h: 1.35, x: X, z: 40, cls: 'more', skin: SKIN.more }); moreB.y.to = y; if (first) moreB.drop(-12, 900); else moreB.y.v = y + 1; }
+    moreB.y.to = y; moreB.paint(SKIN.more); const t = say('more', { count: n(extra) }); if (moreB.face.textContent !== t) moreB.fill(el('', t)); y += 1.35 + STEP;
+  } else if (moreB) { moreB.tumble(200); moreB = null; }
+
+  // how to join and what coins do, or the "queue is done" sign
+  if (done) {
+    if (howB) { howB.tumble(260); howB = null; cancel(pageTimer); alerts = []; alerting = null; }
+    if (!doneB) {
+      doneB = new Brick({ w: W, h: 9.9, x: X, y, z: 60, cls: 'done', skin: SKIN.show });
+      doneB.say = el('say');
+      doneB.y.to = y; doneB.drop(-12, first ? 100 : 750);
+      doneB.onLand = () => { burst(3, doneB.y.to + 9.6, LEVELS, 22, 1.1); burst(14, doneB.y.to + 9.6, LEVELS, 22, 1.1); if (nowB) nowB.land(); };
+      const again = () => { if (doneB) { doneB.hop(6); after(7000, again); } }; after(8000, again);
+    }
+    doneB.y.to = y; doneB.paint(SKIN.show); doneB.say.textContent = say('doneText');
+    if (doneB.title !== say('doneTitle')) { // two lines, split where they come out most even
+      doneB.title = say('doneTitle'); const w = doneB.title.split(' '); let cut = 0, best = 99;
+      for (let i = 1; i < w.length; i++) { const d = Math.max(w.slice(0, i).join(' ').length, w.slice(i).join(' ').length); if (d < best) { best = d; cut = i; } }
+      const lines = (cut ? [w.slice(0, cut), w.slice(cut)] : [w]).map((x) => el('big deep', x.join(' '))); doneB.fill(...lines, doneB.say); lines.forEach((x) => fit(x, 3.3, 15));
+    }
+    for (let k = 1.02; k > .55; k -= .06) { doneB.say.style.fontSize = `${k}rem`; if (doneB.face.scrollHeight <= doneB.face.clientHeight + 1) break; } // long goodbyes get smaller until they fit
+  } else {
+    if (doneB) { doneB.tumble(); doneB = null; }
+    if (!SHOW.signs) return;
+    if (!howB) { howB = new Brick({ w: W, h: 3.3, x: X, y, z: 50, cls: 'how' }); howB.y.to = y; howB.drop(-14, first ? 1100 : 500); page = -1; turnPage(true); }
+    howB.y.to = y;
+    if (old && (old.status !== s.status || JSON.stringify(old.settings) !== JSON.stringify(s.settings)) && !alerting) { page = -1; cancel(pageTimer); turnPage(); }
+  }
+}
+
+function pages() {
+  const s = S, out = [], ms = LOOK.seconds * 1000;
+  if (s.status === 'paused') out.push({ a: [say('pausedA')], b: say('pausedB'), ms });
+  else {
+    out.push({ a: [say('joinA')], b: say('joinB'), ms: ms * 1.15 });
+    if (TEXT.remindA && s.queue.some((e) => !e.roblox)) out.push({ a: [say('remindA')], b: say('remindB'), ms: ms * .85 });
+  }
+  for (const m of s.settings.extra) out.push({ a: [say(m.a)], b: say(m.b), ms });
+  if (SHOW.levels) for (const l of levels(s)) out.push({ a: [el('coin'), say('levelA', { coins: n(l.coins) })], b: l.level === 'front' ? say('levelAll') : say('levelB', { spots: spots(l.spots), count: n(l.spots) }), skin: skinOf(l.level), ms: ms * (l.level === 'front' ? .6 : .43) });
+  return out;
+}
+function writeHow(p) {
+  if (!howB) return;
+  howB.paint(p.skin ?? SKIN.info); const a = el('a'), t = el('cut', ''); const kids = p.a.map((x) => (typeof x === 'string' ? document.createTextNode(x) : x));
+  if (kids.length === 1) { t.append(kids[0]); a.append(t); } else a.append(...kids);
+  const b = el('b cut', p.b); howB.fill(a, ...(p.b ? [b] : [])); fit(t.textContent ? t : a, 1.24, 15.2); fit(b, .96, 15.2);
+}
+function turnPage(now) {
+  const list = pages(); page = (page + 1) % list.length; const p = list[page];
+  if (now) writeHow(p); else howB?.swap(() => writeHow(p));
+  cancel(pageTimer); pageTimer = after(p.ms, () => { if (!alerting && howB) turnPage(); });
+}
+
+function skip(m) {
+  if (m.spots > 0) { lifted.set(m.id, m); after(1500, () => lifted.delete(m.id)); }
+  const same = alerts.find((a) => a.id === m.id && !a.front);
+  if (same) Object.assign(same, m, { spots: same.spots + m.spots }); else alerts.push({ ...m });
+  if (!alerting) nextAlert();
+}
+function nextAlert() {
+  alerting = alerts.shift(); if (!howB) { alerting = null; alerts = []; return; }
+  if (!alerting) { page = -1; turnPage(); return; }
+  cancel(pageTimer); const m = alerting;
+  howB.swap(() => {
+    writeHow({ a: [m.name], b: m.front ? say('skippedAll') : say('skipped', { spots: spots(m.spots), count: n(m.spots), place: n(m.to) }), skin: skinOf(m.level) });
+    howB?.land(); if (howB) burst(8.5, howB.y.to + 1, m.front ? party() : [howB.color, SKIN.front[0], '#ffffff'], m.front ? 80 : 20, m.front ? 1.7 : 1);
+    if (m.front) for (const d of [350, 700]) after(d, () => burst(3 + Math.random() * 11, 6, party(), 40, 1.3));
+  });
+  after(alerts.length > 2 ? 1900 : m.front ? 5000 : 3400, nextAlert);
+}
+listen(draw, skip, wipe);
+</script></body></html>
