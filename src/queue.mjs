@@ -7,6 +7,7 @@ export const DEFAULT_SETTINGS = {
   frontCoins: 1000,    // skips the whole queue
   entryType: 'game',   // 'game' = name of a Roblox game, 'username' = Roblox username
   oncePerLive: false,  // true = each viewer gets one turn until you start a new queue
+  updates: true,       // look for new versions when the app opens
   passNameless: true,  // "Next" goes to the first person who gave a name. The others keep their spot
   maxQueue: 0,         // 0 = no limit. Gifters can still join a full queue
   overlayCount: 5,     // how many waiting people the stream shows
@@ -357,6 +358,7 @@ export class Queue {
     if ('username' in p) st.username = cleanUsername(p.username);
     if ('maxQueue' in p) st.maxQueue = int(p.maxQueue, 0, 1000, st.maxQueue);
     if ('overlayCount' in p) st.overlayCount = int(p.overlayCount, 1, 12, st.overlayCount);
+    if ('updates' in p) st.updates = !!p.updates;
     if ('passNameless' in p) st.passNameless = !!p.passNameless;
     if (['username', 'game'].includes(p.entryType)) st.entryType = p.entryType;
     if ('oncePerLive' in p) st.oncePerLive = !!p.oncePerLive;

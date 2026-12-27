@@ -1,5 +1,14 @@
 # What is new
 
+## 3.3.0
+
+* Live Queue now tells you when there is a new version. Press Update now and it downloads, installs and opens again by itself
+* Your list, settings and stream links are kept, and your stream graphics load the new version on their own
+* It never updates in the middle of your live, and never without asking
+* Every download is checked before anything is changed. If something goes wrong, your app stays as it was
+* You can switch this off, or look for a new version yourself, in the Setup tab
+* On 3.1 or 3.2? Download this version by hand one last time
+
 ## 3.2.0
 
 * New Christmas theme: one click for the colors, snow on the bricks, a string of lights and a sleigh

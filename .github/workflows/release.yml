@@ -1,5 +1,5 @@
 # When the version in package.json changes, this builds the Windows app,
-# opens it on a real Windows computer to check it, and publishes the download.
+# opens it and updates it on a real Windows computer to check it, and publishes the download.
 # Run it by hand from the Actions tab to check the app without publishing.
 name: Release
 on:
@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci && npm test && npm run build
+      - run: npm ci && npm test && (cd win && go test .) && npm run build
       - name: Open the app and close it again
         shell: pwsh
         run: |
@@ -40,6 +40,14 @@ jobs:
       - name: Zip it
         shell: pwsh
         run: Compress-Archive "out/Live Queue" "Live.Queue.app.zip"
+      - name: Update an installed copy to a newer version and check it
+        env:
+          QUEUE_RELEASE: 99.0.0
+        run: |
+          mkdir try && cp -r "out/Live Queue" "try/Live Queue"
+          npm run build
+          powershell -Command "Compress-Archive 'out/Live Queue' 'try/newer.zip'"
+          node test/try-update.mjs "try/Live Queue" try/newer.zip 99.0.0
       - name: Publish
         if: github.event_name == 'push'
         env:

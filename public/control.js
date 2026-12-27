@@ -128,7 +128,7 @@ function draw(s) {
   $('blockedBox').hidden = !s.blocked.length;
   $('blocked').replaceChildren(...s.blocked.map((b) => el('li', {}, b.name, el('button', { type: 'button', textContent: 'Unblock', onclick: () => act('unblock', { id: b.id }) }))));
   $('log').replaceChildren(...(s.log.length ? s.log.map((l) => el('li', {}, el('time', { textContent: new Date(l.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) }), l.message)) : [el('li', { textContent: 'Joins and gifts will be listed here.' })]));
-  fillSettings(s);
+  fillSettings(s); drawUpdate(s);
   drawLevels(s); drawLinks(s);
   $('keyState').textContent = s.hasKey ? 'A key is saved. Save an empty box to remove it.' : 'No key saved.';
 }
@@ -266,6 +266,37 @@ $('logoFile').onchange = async (e) => {
 };
 $('logoOff').onclick = () => act('removeLogo');
 
+// ---------- updates ----------
+let later = '', restarting = false, asked = false;
+function drawUpdate(s) {
+  const u = s.update, busy = u.state === 'downloading' || u.state === 'restarting', live = s.tiktok.state === 'live', failed = u.state === 'failed';
+  $('update').hidden = !(busy || failed || (u.state === 'ready' && later !== u.latest && (s.settings.updates || asked)));
+  $('updateTitle').textContent = u.state === 'restarting' ? `Opening version ${u.latest}` : busy ? `Downloading version ${u.latest}` : failed ? 'The update did not work' : `Version ${u.latest} is ready`;
+  $('updateText').textContent = u.state === 'restarting' ? 'This window comes back by itself in a few seconds.' : busy ? 'Your list and settings are kept.' : failed ? u.error : !u.canInstall ? `You have version ${s.release}.` : live ? 'You can update when your live is over.' : `You have version ${s.release}. Updating takes a few seconds, and your list and settings are kept.`;
+  $('updateBar').hidden = !busy; $('updateBar').firstChild.style.width = `${u.percent}%`;
+  $('updateNow').hidden = busy || !u.canInstall; $('updateNow').disabled = live; $('updateNow').textContent = failed ? 'Try again' : 'Update now';
+  $('updateWhat').hidden = busy || failed || !u.notes.length; $('updateLater').hidden = busy; $('updatePage').hidden = busy || (u.canInstall && !failed); $('updatePage').href = s.releasePage;
+  if ($('updateNotes').dataset.for !== u.latest) { $('updateNotes').dataset.for = u.latest; $('updateNotes').replaceChildren(...u.notes.map((t) => el('li', { textContent: t }))); }
+  if (busy || failed) showNotes(false);
+  $('updateState').textContent = `You have version ${s.release}.${u.state === 'ready' ? ` Version ${u.latest} is ready.` : ''}`;
+  if (u.state === 'restarting' && !restarting) { restarting = true; comeBack(s.release); }
+}
+const showNotes = (on) => { $('updateNotes').hidden = !on; $('updateWhat').setAttribute('aria-expanded', String(on)); $('updateWhat').textContent = on ? 'Hide what is new' : 'What is new'; };
+async function comeBack(before) { // the queue restarts with the new files, so wait for it and load the new page
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 700));
+    const p = await fetch('/ping').then((r) => r.json()).catch(() => null); if (p && (p.release !== before || i > 8)) return location.reload();
+  }
+  restarting = false; $('update').hidden = true; $('lost').hidden = false;
+}
+$('updateNow').onclick = () => act('update');
+$('updateWhat').onclick = () => showNotes($('updateNotes').hidden);
+$('updateLater').onclick = () => { later = S.update.latest; $('update').hidden = true; };
+$('updateCheck').onclick = async () => { $('updateCheck').disabled = true; const r = await act('checkUpdate'); $('updateCheck').disabled = false; later = ''; asked = true; if (r.state) { drawUpdate(S); toast(r.error || (r.state === 'ready' ? `Version ${r.latest} is ready` : 'You have the newest version')); } };
+function welcome(release) { // say it once after an update
+  try { const before = localStorage.getItem('release'); if (before && before !== release) toast(`You now have version ${release}`); localStorage.setItem('release', release); } catch {}
+}
+
 // ---------- tabs and the live preview ----------
 let tab = 'queue', view = 'list', doneShown = false;
 function openTab(name) {
@@ -318,5 +349,5 @@ openTab('queue');
 const es = new EventSource('/events?page=control');
 es.addEventListener('skip', (e) => { const m = JSON.parse(e.data); if (S?.settings.sounds[m.front ? 'front' : 'skip']) play(m.front ? 'front' : 'skip'); });
 let version;
-es.addEventListener('state', (e) => { const s = JSON.parse(e.data); if (version && s.version !== version) return location.reload(); version = s.version; joinSound(s); draw(s); });
-es.onerror = () => { $('lost').hidden = false; };
+es.addEventListener('state', (e) => { const s = JSON.parse(e.data); const made = `${s.version} ${s.release}`; if (version && made !== version) return location.reload(); if (!version) welcome(s.release); version = made; joinSound(s); draw(s); });
+es.onerror = () => { if (!restarting) $('lost').hidden = false; };

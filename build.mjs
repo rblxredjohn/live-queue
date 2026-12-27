@@ -4,13 +4,14 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 
+const RELEASE = process.env.QUEUE_RELEASE || JSON.parse(fs.readFileSync('package.json', 'utf8')).version; // the other name is only for testing updates
 const OUT = path.join('out', 'Live Queue'), APP = path.join(OUT, 'app');
 fs.rmSync('out', { recursive: true, force: true });
 fs.mkdirSync(APP, { recursive: true });
 
 const made = await build({
   entryPoints: ['src/server.mjs'], bundle: true, platform: 'node', format: 'esm', target: 'node20', minifyWhitespace: true, legalComments: 'none', logLevel: 'error', metafile: true,
-  outfile: path.join(APP, 'server.mjs'), banner: { js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" },
+  define: { __RELEASE__: JSON.stringify(RELEASE) }, outfile: path.join(APP, 'server.mjs'), banner: { js: "import{createRequire as __cr}from'node:module';const require=__cr(import.meta.url);" },
 });
 fs.cpSync('public', path.join(APP, 'public'), { recursive: true });
 fs.copyFileSync('LICENSE', path.join(OUT, 'LICENSE.txt'));
@@ -63,6 +64,6 @@ exit /b 1
 fs.writeFileSync(path.join(OUT, 'Backup start (black window).bat'), bat.replaceAll('\n', '\r\n'));
 
 const exe = path.resolve(OUT, 'Live Queue.exe');
-execFileSync('go', ['build', '-trimpath', '-ldflags', '-s -w -H windowsgui', '-o', exe, '.'], { cwd: 'win', stdio: 'inherit', env: { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0' } });
-execFileSync(process.execPath, [path.join('win', 'brand.mjs'), exe, 'icon.ico'], { stdio: 'inherit' });
+execFileSync('go', ['build', '-trimpath', '-ldflags', `-s -w -H windowsgui -X main.release=${RELEASE}`, '-o', exe, '.'], { cwd: 'win', stdio: 'inherit', env: { ...process.env, GOOS: 'windows', GOARCH: 'amd64', CGO_ENABLED: '0' } });
+execFileSync(process.execPath, [path.join('win', 'brand.mjs'), exe, 'icon.ico', RELEASE], { stdio: 'inherit' });
 console.log(`Done. Zip the folder "${OUT}" to share it.`);

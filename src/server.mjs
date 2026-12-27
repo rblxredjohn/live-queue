@@ -7,10 +7,12 @@ import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { Queue } from './queue.mjs';
 import { TikTok } from './tiktok.mjs';
+import { Updater, RESTART, PAGE, REPO } from './update.mjs';
 
-const VERSION = 4;
+const VERSION = 5;
 const APP = process.env.QUEUE_APP === '1'; // started by the Windows app
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const RELEASE = typeof __RELEASE__ === 'string' ? __RELEASE__ : JSON.parse(fs.readFileSync(path.join(HERE, '..', 'package.json'), 'utf8')).version; // the build fills this in
 const PUBLIC = [path.join(HERE, 'public'), path.join(HERE, '..', 'public')].find((p) => fs.existsSync(p));
 // Your list lives in your Windows user folder, so replacing the app folder never loses it.
 const BESIDE = path.join(HERE, '..', 'saved');
@@ -32,7 +34,7 @@ let key = ''; try { key = fs.readFileSync(KEYFILE, 'utf8').trim(); } catch {}
 
 const clients = new Set();
 const send = (res, event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-const everything = () => ({ version: VERSION, app: APP, ...queue.view(), tiktok: tiktok.status, hasKey: !!key,
+const everything = () => ({ version: VERSION, release: RELEASE, app: APP, ...queue.view(), tiktok: tiktok.status, hasKey: !!key, update: updater.view(), releasePage: PAGE,
   links: { studio: `http://${STUDIO_HOST}`, backup: `http://127.0.0.1:${PORT}`, obs: URL_BASE } });
 let pushTimer, saveTimer;
 const push = () => { pushTimer ??= setTimeout(() => { pushTimer = null; const d = everything(); for (const c of clients) send(c, 'state', d); }, 60); };
@@ -46,6 +48,11 @@ const changed = () => { push(); saveTimer ??= setTimeout(saveNow, 400); };
 
 const queue = new Queue(saved, changed, (skip) => { for (const c of clients) send(c, 'skip', skip); });
 const tiktok = new TikTok({ onChat: (m) => queue.chat(m), onGift: (g) => queue.gift(g), onStatus: push });
+
+const updater = new Updater({ release: RELEASE, folder: APP ? path.dirname(HERE) : null, feed: process.env.QUEUE_UPDATE_FEED, onChange: push,
+  onReady: () => setTimeout(() => { saveNow(); process.exit(RESTART); }, 900) }); // the starter sees this number, swaps the files and opens the app again
+const lookForUpdates = () => { if (queue.s.settings.updates) updater.check(); };
+setTimeout(lookForUpdates, 1500).unref(); setInterval(lookForUpdates, 6 * 3600e3).unref();
 
 let practiceNo = 0;
 const PRACTICE = ['BuilderMia', 'NoobSlayer22', 'xSkyWolfx', 'PixelTom', 'LunaBlox', 'TurboDino', 'IceQueen_7', 'JumpyFrog'];
@@ -67,9 +74,14 @@ const actions = {
     if (key) fs.writeFileSync(KEYFILE, key, { mode: 0o600 }); else fs.rmSync(KEYFILE, { force: true });
     if (tiktok.status.state !== 'off') tiktok.start(queue.s.settings.username, key);
   },
+  update: () => {
+    if (tiktok.status.state === 'live') return { error: 'You are live. Update when your live is over.' };
+    updater.install();
+  },
+  checkUpdate: async () => { const r = await updater.check(); return { state: r.state, latest: r.latest, error: r.error }; },
   removeLogo: () => { queue.s.settings.logo = null; fs.rmSync(LOGO, { force: true }); changed(); },
   openLink: ({ url }) => { // the app opens outside links in your normal browser, and only these sites
-    const u = new URL(url); if (u.protocol !== 'https:' || !['www.roblox.com', 'www.eulerstream.com'].includes(u.hostname)) return { error: 'That link cannot be opened from here.' };
+    const u = new URL(url); if (u.protocol !== 'https:' || !(['www.roblox.com', 'www.eulerstream.com'].includes(u.hostname) || (u.hostname === 'github.com' && u.pathname.startsWith(`/${REPO}/`)))) return { error: 'That link cannot be opened from here.' };
     openInBrowser(u.href);
   },
   practiceJoin: () => {
@@ -95,7 +107,7 @@ const server = http.createServer((req, res) => {
   const { pathname } = new URL(req.url, URL_BASE);
   const forStudio = req.headers.host === STUDIO_HOST && req.method === 'GET' && STUDIO_PATHS.has(pathname);
   if (!HOSTS.has(req.headers.host) && !forStudio) return reply(403, '{"error":"Not allowed"}');
-  if (req.method === 'GET' && pathname === '/ping') return reply(200, JSON.stringify({ app: 'tiktok-roblox-queue', version: VERSION, live: tiktok.status.state === 'live', control: [...clients].filter((c) => c.control).length }));
+  if (req.method === 'GET' && pathname === '/ping') return reply(200, JSON.stringify({ app: 'tiktok-roblox-queue', version: VERSION, release: RELEASE, live: tiktok.status.state === 'live', control: [...clients].filter((c) => c.control).length }));
   if (pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
   if (req.method === 'GET' && pathname === '/events') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
@@ -125,11 +137,11 @@ const server = http.createServer((req, res) => {
     if (!/^application\/json/.test(req.headers['content-type'] ?? '')) return reply(415, '{"error":"JSON only"}');
     let body = '';
     req.on('data', (d) => { body += d; if (body.length > 60000) req.destroy(); });
-    req.on('end', () => {
+    req.on('end', async () => {
       try {
         const p = JSON.parse(body);
         if (!Object.hasOwn(actions, p.action)) return reply(400, '{"error":"Unknown button"}');
-        const r = actions[p.action](p);
+        const r = await actions[p.action](p);
         push();
         reply(200, JSON.stringify(r && typeof r === 'object' ? r : { ok: true }));
       } catch (e) { console.error(e); reply(400, '{"error":"That did not work. Try again."}'); }
@@ -172,7 +184,7 @@ let told = false, reload = false;
 server.on('error', async (e) => {
   if (e.code !== 'EADDRINUSE') { console.error(e.message); process.exit(1); }
   const other = await fetch(`${URL_BASE}/ping`, { signal: AbortSignal.timeout(1500) }).then((r) => r.json()).catch(() => null);
-  if (other?.app === 'tiktok-roblox-queue' && other.version === VERSION && !told) {
+  if (other?.app === 'tiktok-roblox-queue' && other.release === RELEASE && !told) {
     console.log('The queue is already running. Opening it in your browser.'); openBrowser(); return setTimeout(() => process.exit(0), 1500);
   }
   if (other?.app === 'tiktok-roblox-queue') {

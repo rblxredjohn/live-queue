@@ -12,6 +12,10 @@
   <p id="status" role="status"></p>
   <form id="connect"><input id="username" aria-label="Your TikTok username" autocomplete="off" spellcheck="false" placeholder="@yourtiktokname" maxlength="80"><button class="main" id="connectBtn">Connect</button></form>
 </header>
+<section id="update" aria-live="polite" hidden>
+  <div><p id="updateTitle"></p><p id="updateText"></p><ul id="updateNotes" hidden></ul><div id="updateBar" hidden><i></i></div></div>
+  <div class="row"><button class="main" id="updateNow">Update now</button><button id="updateWhat" aria-expanded="false" aria-controls="updateNotes">What is new</button><a id="updatePage" class="button" target="_blank" rel="noopener">Get it from GitHub</a><button id="updateLater">Later</button></div>
+</section>
 <p id="lost" hidden>The queue is not running. Close this window and open the app again. Your list is saved.</p>
 
 <main>
@@ -121,6 +125,9 @@
       <label class="set"><span>Kind of sound</span><select data-set="sounds.voice"><option value="toy">Toy tune</option><option value="bells">Christmas bells</option></select></label>
       <label class="set"><span>Volume <output></output></span><input type="range" min="0" max="100" step="5" data-set="sounds.volume" data-unit="%"></label>
     </div>
+    <div class="panel"><h2>Updates</h2><p class="hint" id="updateState"></p>
+      <label class="check"><input type="checkbox" data-set="updates"><span>Look for a new version when the app opens</span></label>
+      <button id="updateCheck">Look now</button></div>
     <div class="panel"><h2>Connection key</h2>
       <p class="hint">You only need this if the status at the top says so. Make a free account at <a href="https://www.eulerstream.com" target="_blank" rel="noopener">eulerstream.com</a>, copy the key and paste it here. It is saved only on this computer.</p>
       <form id="keyForm" class="field"><input id="key" type="password" autocomplete="off" aria-label="Connection key"><button>Save key</button></form><p class="hint" id="keyState"></p>

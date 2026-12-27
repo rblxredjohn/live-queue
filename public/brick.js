@@ -142,8 +142,8 @@ function listen(onState, onSkip, wipe) {
   let version, look, showDone = false, real = null; const preview = params.has('preview');
   if (preview) document.body.classList.add('preview');
   const go = async (s) => {
-    if (version !== undefined && s.version !== version) return location.reload();
-    version = s.version; real = s;
+    const made = `${s.version} ${s.release}`; if (version !== undefined && made !== version) return location.reload(); // the app was updated, so load the new graphics
+    version = made; real = s;
     if (preview) {
       const t = s.settings.tiers, level = (c) => (c >= s.settings.frontCoins ? 'front' : t.reduce((at, x, i) => (c >= x.coins ? i : at), -1));
       if (!s.queue.length && !s.current) { const [now, ...rest] = SAMPLE.map(([nickname, roblox, c], i) => { const coins = c === 1000 ? s.settings.frontCoins : c === 99 ? t[Math.floor(t.length / 2)].coins : c ? t[0].coins : 0; return { id: `s${i}`, nickname, roblox, coins, level: level(coins) }; }); s = { ...s, status: 'open', current: now, queue: rest }; }

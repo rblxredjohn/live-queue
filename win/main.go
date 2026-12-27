@@ -16,12 +16,16 @@ import (
 const (
 	appName = "Live Queue"
 	base    = "http://localhost:3131"
-	version = 4
+	version = 5
+	restart = 42 // the queue ends with this number when new files are waiting
 )
+
+var release = "dev" // the build fills this in
 
 type ping struct {
 	App     string `json:"app"`
 	Version int    `json:"version"`
+	Release string `json:"release"`
 	Live    bool   `json:"live"`
 	Control int    `json:"control"`
 }
@@ -68,7 +72,7 @@ func findNode(here string) string {
 
 // openWindow shows the app in a window of its own, without tabs or an address bar.
 // It returns the browser process, or nil when the page went to the normal browser instead.
-func openWindow(data string) *exec.Cmd {
+func openWindow(data string) *os.Process {
 	b := findBrowser()
 	if b == "" {
 		openNormally(base)
@@ -81,7 +85,7 @@ func openWindow(data string) *exec.Cmd {
 		openNormally(base)
 		return nil
 	}
-	return cmd
+	return cmd.Process
 }
 
 func main() {
@@ -89,9 +93,11 @@ func main() {
 	here := filepath.Dir(exe)
 	data := dataDir()
 	os.MkdirAll(data, 0o755)
+	kept := keptWindow() // set when this is the first start after an update
+	go tidy(here)
 
 	// Already open: bring that window to the front instead of starting a second one.
-	if p, ok := ask(); ok && p.Version == version {
+	if p, ok := ask(); ok && p.Release == release {
 		if !bringToFront(appName) {
 			if c := openWindow(data); c != nil {
 				c.Wait()
@@ -146,7 +152,7 @@ func main() {
 
 	for tries := 0; ; tries++ {
 		p, ok := ask()
-		if ok && p.Version == version {
+		if ok && p.Release == release {
 			break
 		}
 		select {
@@ -155,7 +161,7 @@ func main() {
 			return
 		case <-time.After(150 * time.Millisecond):
 		}
-		if ok && p.Version != version && !message("An older Live Queue is still open.\n\nClose its window, then press OK. Your list and settings come along.", true) {
+		if ok && p.Release != release && !message("An older Live Queue is still open.\n\nClose its window, then press OK. Your list and settings come along.", true) {
 			stop()
 			return
 		}
@@ -166,7 +172,13 @@ func main() {
 		}
 	}
 
-	win := openWindow(data)
+	win := kept
+	if win != nil && !comesBack(ended) { // the window is gone, so open a new one
+		win = nil
+	}
+	if win == nil {
+		win = openWindow(data)
+	}
 	closed := make(chan struct{})
 	if win != nil {
 		go func() { win.Wait(); close(closed) }()
@@ -177,6 +189,10 @@ func main() {
 	for {
 		select {
 		case <-ended:
+			if srv.ProcessState.ExitCode() == restart {
+				update(here, win)
+				return
+			}
 			failed()
 			return
 		case <-time.After(time.Second):

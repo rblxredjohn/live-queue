@@ -1,6 +1,6 @@
 {
   "name": "live-queue",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "A viewer queue for TikTok LIVE. Viewers type !join, gifts skip spots, and animated graphics show the list on stream.",
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -8,7 +8,7 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node src/server.mjs",
-    "test": "node --test test/queue.test.mjs",
+    "test": "node --test test/queue.test.mjs test/update.test.mjs",
     "build": "node build.mjs"
   },
   "dependencies": { "tiktok-live-connector": "2.6.0" },

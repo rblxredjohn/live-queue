@@ -16,6 +16,7 @@ A viewer queue for TikTok LIVE, made for streamers who review or play Roblox gam
 * Coin levels you choose, for example 10 coins for 1 spot and 1,000 coins for the whole queue. Coins add up.
 * Animated graphics for your stream: a queue list, a banner and a slim banner.
 * A Stop button that shows viewers the queue is done.
+* Tells you when there is a new version and updates itself with one click.
 * Change every color, font, shape, word, rule and sound, with a live preview.
 * Ready made themes, and effects you can mix: snow, snowflakes, stars, candy canes, a string of lights, presents, a snowstorm, and a sleigh when someone skips the whole queue.
 
@@ -28,6 +29,10 @@ You need Windows 10 or 11, [Node.js](https://nodejs.org) 20 or newer, and Micros
 3. Windows may warn you, because the app is not signed. Click **More info**, then **Run anyway**. If you prefer, build it yourself with the steps below.
 4. Type your TikTok username and press **Connect**.
 5. In the **Setup** tab, copy the links and add them to TikTok LIVE Studio as a Link source, or to OBS as a Browser source.
+
+## Updates
+
+When the app opens, and every 6 hours after that, it asks GitHub if there is a newer release. If there is, you see a bar with **Update now**. It downloads the release from this repository, checks it against the fingerprint GitHub lists, swaps the files and opens again. Nothing is installed without your click, and never while you are live. You can switch it off in the **Setup** tab. If you share your own version, change `REPO` in `src/update.mjs`.
 
 ## Run it from the code
 
