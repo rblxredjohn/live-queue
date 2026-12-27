@@ -75,7 +75,7 @@ function file(name,x,y,o={}){const s=chat('x','',x,y,o);s.m.className='zip';s.m.
 async function setup(texts){
  base.texts=texts;sim.set=structuredClone(base);S=state();await useLook(S);useColors(S);await document.fonts.ready;
  for(const x of ['Bungee','Rubik'])for(const w of [500,600,700,800])await document.fonts.load(`${w} 20px ${x}`);
- app(`es.close();document.head.append(Object.assign(document.createElement('style'),{textContent:'*{transition:none!important}html{scrollbar-width:none}#connect{display:none!important}header{padding-block:6px;position:static}#tabs button{padding:6px 9px}#update{padding-block:14px}'}))`);show();
+ app(`es.close();restarting=true;document.head.append(Object.assign(document.createElement('style'),{textContent:'*{transition:none!important}html{scrollbar-width:none}#connect{display:none!important}header{padding-block:6px;position:static}#tabs button{padding:6px 9px}#update{padding-block:14px}'}))`);show();
  script();drawBg()}
 
 function script(){
