@@ -1,0 +1,52 @@
+# When the version in package.json changes, this builds the Windows app,
+# opens it on a real Windows computer to check it, and publishes the download.
+# Run it by hand from the Actions tab to check the app without publishing.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci && npm test && npm run build
+      - name: Open the app and close it again
+        shell: pwsh
+        run: |
+          function Ping { try { Invoke-RestMethod http://127.0.0.1:3131/ping -TimeoutSec 2 } catch { $null } }
+          $app = Start-Process "out/Live Queue/Live Queue.exe" -PassThru
+          $p = $null
+          foreach ($i in 1..60) { $p = Ping; if ($p -and $p.control -gt 0) { break }; Start-Sleep 1 }
+          if (-not ($p -and $p.control -gt 0)) { Get-Content "$env:LOCALAPPDATA/TikTok Roblox Queue/log.txt" -ErrorAction Ignore; throw "The app did not open its window." }
+          "The app opened its window."
+          foreach ($page in "", "overlay", "banner") { if ((Invoke-WebRequest "http://127.0.0.1:3131/$page").StatusCode -ne 200) { throw "/$page did not load." } }
+          Get-Process msedge, chrome -ErrorAction Ignore | Stop-Process -Force
+          if (-not $app.WaitForExit(40000)) { throw "The app did not close with its window." }
+          if (Ping) { throw "The queue kept running after the app closed." }
+          "The app closed cleanly."
+      - name: Zip it
+        shell: pwsh
+        run: Compress-Archive "out/Live Queue" "Live.Queue.app.zip"
+      - name: Publish
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v is already out."; exit 0; fi
+          awk -v h="## $v" '$0==h{on=1;next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          printf '\nDownload **Live.Queue.app.zip** below, extract it, and open Live Queue inside the folder. You need Windows 10 or 11 and Node.js 20 or newer.\n' >> notes.md
+          gh release create "v$v" Live.Queue.app.zip --target "$GITHUB_SHA" --title "Live Queue $v" --notes-file notes.md
