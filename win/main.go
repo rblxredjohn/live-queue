@@ -16,7 +16,7 @@ import (
 const (
 	appName = "Live Queue"
 	base    = "http://localhost:3131"
-	version = 3
+	version = 4
 )
 
 type ping struct {
@@ -155,7 +155,7 @@ func main() {
 			return
 		case <-time.After(150 * time.Millisecond):
 		}
-		if ok && p.Version != version && !message("The older queue is still open in a black window.\n\nClose that black window, then press OK.", true) {
+		if ok && p.Version != version && !message("An older Live Queue is still open.\n\nClose its window, then press OK. Your list and settings come along.", true) {
 			stop()
 			return
 		}

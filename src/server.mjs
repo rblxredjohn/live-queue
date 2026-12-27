@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { Queue } from './queue.mjs';
 import { TikTok } from './tiktok.mjs';
 
-const VERSION = 3;
+const VERSION = 4;
 const APP = process.env.QUEUE_APP === '1'; // started by the Windows app
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = [path.join(HERE, 'public'), path.join(HERE, '..', 'public')].find((p) => fs.existsSync(p));
@@ -20,7 +20,7 @@ const URL_BASE = `http://localhost:${PORT}`;
 // TikTok LIVE Studio refuses links that start with localhost or 127.0.0.1. localtest.me is a public name that
 // always points back to your own computer, so LIVE Studio accepts it. Only the overlay is served under it.
 const STUDIO_HOST = `localtest.me:${PORT}`;
-const STUDIO_PATHS = new Set(['/overlay', '/banner', '/events', '/base.css', '/brick.css', '/brick.js', '/sizes.js', '/logo', ...fs.readdirSync(PUBLIC).filter((f) => f.endsWith('.woff2')).map((f) => `/${f}`)]);
+const STUDIO_PATHS = new Set(['/overlay', '/banner', '/events', '/base.css', '/brick.css', '/brick.js', '/effects.js', '/sizes.js', '/logo', ...fs.readdirSync(PUBLIC).filter((f) => f.endsWith('.woff2')).map((f) => `/${f}`)]);
 const FILE = path.join(DATA, 'queue.json'), KEYFILE = path.join(DATA, 'key.txt');
 
 fs.mkdirSync(DATA, { recursive: true });
@@ -178,7 +178,7 @@ server.on('error', async (e) => {
   if (other?.app === 'tiktok-roblox-queue') {
     if (other.version >= 2) reload = true; // it saves its list in the same place, so read it once it has closed
     else try { takeList(await readOther()); } catch (x) { console.error('Could not copy the list yet:', x.message); }
-    if (!told) { told = true; console.log(`\n  An older version of the queue is still open. Your list comes along.\n\n  Now close the OTHER black window. This one takes over by itself.\n`); }
+    if (!told) { told = true; console.log(`\n  An older version of the queue is still open. Your list comes along.\n\n  Now close the OTHER window. This one takes over by itself.\n`); }
   } else if (!told) { console.error(`Another program is using port ${PORT}. Close it and try again.`); process.exit(1); }
   setTimeout(start, 700);
 });

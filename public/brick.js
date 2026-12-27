@@ -1,4 +1,4 @@
-// Shared by the queue list and the banner: toy bricks with depth, springs, sparks, and one clock for everything that moves.
+// Shared by the queue list and the banner: toy bricks with depth, springs, and one clock for everything that moves. Snow, lights and sparks are in effects.js.
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
 const el = (cls, text) => { const d = document.createElement('div'); d.className = cls; if (text !== undefined) d.textContent = text; return d; };
@@ -15,15 +15,16 @@ const SKIN = {};
 const light = (c) => { const [r, g, b] = rgb(c).map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
 const skin = (c) => [c, 1.05 / (light(c) + .05) >= 3 ? '#ffffff' : mix(c, '#0a1020', .88)]; // white or dark letters, whichever can be read
 const FONT = { bungee: 'Bungee', rubik: 'Rubik', lilita: 'Lilita', titan: 'Titan', pixel: 'Pixel', russo: 'Russo', fredoka: 'Fredoka', cinzel: 'Cinzel', bangers: 'Bangers', oswald: 'Oswald' };
-let LOOK = { motion: 'full', solid: 100, shape: 'brick', size: 100, seconds: 6 }, SHOW = {}, TEXT = {}, STEP = .45, TOP = .95;
+let SNOW = '#ffffff', FX = { fall: 'off', amount: 50, trim: 'off', lights: 'twinkle', burst: 'bricks', big: 'off' };
+let LOOK = { motion: 'full', solid: 100, shape: 'brick', size: 100, seconds: 6 }, SHOW = {}, TEXT = {}, STEP = .45, TOP = .95, LIGHTS = 0;
 let quiet = false; // true while the page redraws itself after a design change, so nothing drops in again
 function useLook(s) {
-  LOOK = s.settings.look; SHOW = s.settings.show; TEXT = s.settings.texts; const g = Sizes.gaps(s.settings); STEP = g.step; TOP = g.top;
+  LOOK = s.settings.look; FX = s.settings.fx ?? FX; SHOW = s.settings.show; TEXT = s.settings.texts; const g = Sizes.gaps(s.settings); STEP = g.step; TOP = g.top; LIGHTS = Sizes.lights(s.settings);
   const st = document.documentElement.style; st.setProperty('--title-font', FONT[LOOK.titleFont]); st.setProperty('--title-weight', LOOK.titleFont === 'rubik' ? 900 : 400); st.setProperty('--list-font', FONT[LOOK.listFont]); st.setProperty('--k', LOOK.size / 100); document.body.dataset.shape = LOOK.shape;
   return Promise.all([document.fonts.load(`400 20px ${FONT[LOOK.titleFont]}`), ...[500, 600, 700, 800].map((w) => document.fonts.load(`${w} 20px ${FONT[LOOK.listFont]}`))]).catch(() => {});
 }
 function useColors(s) {
-  const c = s.settings.colors; LEVELS = s.settings.tiers.map((t, i) => t.color || BASE[i % BASE.length]);
+  const c = s.settings.colors; SNOW = c.snow ?? '#ffffff'; LEVELS = s.settings.tiers.map((t, i) => t.color || BASE[i % BASE.length]);
   Object.assign(SKIN, { wait: skin(c.wait), info: skin(c.sign), show: skin(c.title), front: skin(c.front), more: skin(mix(c.wait, '#000000', .28)) });
 }
 const skinOf = (level) => (level === 'front' ? SKIN.front : level >= 0 ? skin(LEVELS[level] ?? BASE[level % BASE.length]) : SKIN.wait);
@@ -70,10 +71,10 @@ class Brick {
   constructor({ w, h, x = 0, y = 0, z = 1, skin: look = SKIN.info, cls = '' }) {
     this.el = el(`brick ${cls}`); this.studs = el('studs'); this.face = el('face'); this.el.append(this.studs, this.face);
     this.x = new Spring(x); this.y = new Spring(y); this.grow = new Spring(1, 320, 17); this.squash = new Spring(1, 420, 16); this.turn = new Spring(0, 160, 12);
-    this.flip = 0; this.alpha = 1; this.z = z; this.shineAt = -1;
+    this.cls = cls; this.flip = 0; this.alpha = 1; this.z = z; this.shineAt = -1;
     this.size(w, h); this.paint(look); $('stage').append(this.el); bricks.add(this);
   }
-  size(w, h) { this.w = w; this.h = h; this.el.style.width = `${w}rem`; this.el.style.height = `${h}rem`; }
+  size(w, h) { this.w = w; this.h = h; this.el.style.width = `${w}rem`; this.el.style.height = `${h}rem`; dress(this); }
   paint([c, ink]) {
     const gold = c === SKIN.front[0]; if (this.color === c && (gold && LOOK.motion === 'full') === !!this.shine) return; this.color = c; this.ink = ink;
     this.studs.style.backgroundImage = studs(c);
@@ -122,37 +123,13 @@ class Brick {
 clock.steps.add((d) => { for (const b of [...bricks]) b.step(d); });
 clock.paints.add(() => { for (const b of bricks) b.draw(); });
 
-// ---------- sparks: tiny bricks that fly when someone skips ----------
-const sparks = []; const cv = $('sparks'), cx = cv.getContext('2d');
-const fitCanvas = () => { cv.width = innerWidth; cv.height = innerHeight; }; fitCanvas(); addEventListener('resize', fitCanvas);
-const REM = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
-function burst(xRem, yRem, colors, count, power = 1) {
-  if (!SHOW.confetti || LOOK.motion !== 'full' || quiet) return;
-  const u = REM();
-  for (let i = 0; i < count; i++) {
-    const a = -Math.PI / 2 + (Math.random() - .5) * 2.6, v = (9 + Math.random() * 15) * power * u;
-    sparks.push({ x: xRem * u + (Math.random() - .5) * 3 * u, y: yRem * u, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, vr: (Math.random() - .5) * 12, s: (.28 + Math.random() * .34) * u, c: colors[i % colors.length], life: 1.1 + Math.random() * .7 });
-  }
-}
-clock.steps.add((d) => { const g = 38 * REM(); for (let i = sparks.length - 1; i >= 0; i--) { const p = sparks[i]; p.life -= d; p.vy += g * d; p.x += p.vx * d; p.y += p.vy * d; p.r += p.vr * d; if (p.life <= 0) sparks.splice(i, 1); } });
-let dirty = false;
-clock.paints.add(() => {
-  if (!sparks.length && !dirty) return;
-  cx.clearRect(0, 0, cv.width, cv.height); dirty = sparks.length > 0;
-  for (const p of sparks) {
-    cx.save(); cx.globalAlpha = Math.min(1, p.life * 3); cx.translate(p.x, p.y); cx.rotate(p.r);
-    cx.fillStyle = p.c; cx.fillRect(-p.s, -p.s * .6, p.s * 2, p.s * 1.2);
-    cx.fillStyle = mix(p.c, '#ffffff', .4); cx.fillRect(-p.s * .7, -p.s * .95, p.s * .5, p.s * .4); cx.fillRect(p.s * .2, -p.s * .95, p.s * .5, p.s * .4); cx.fillRect(-p.s, -p.s * .6, p.s * 2, p.s * .28);
-    cx.restore();
-  }
-});
-
 // ---------- text ----------
 function fit(node, size, max) { // largest size up to `size` rem that fits in `max` rem
   node.style.fontSize = `${size}rem`; const w = node.scrollWidth / REM();
   if (w > max) node.style.fontSize = `${(size * max / w * .985).toFixed(3)}rem`;
   return node;
 }
+const REM = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
 const joinWord = (s) => (s.settings.entryType === 'game' ? 'game name' : 'Roblox name');
 const levels = (s) => [...s.settings.tiers.map((t, i) => ({ ...t, level: i })), { coins: s.settings.frontCoins, level: 'front' }];
 const spots = (x) => `${n(x)} ${x === 1 ? TEXT.spot : TEXT.spots}`;
@@ -172,7 +149,7 @@ function listen(onState, onSkip, wipe) {
       if (!s.queue.length && !s.current) { const [now, ...rest] = SAMPLE.map(([nickname, roblox, c], i) => { const coins = c === 1000 ? s.settings.frontCoins : c === 99 ? t[Math.floor(t.length / 2)].coins : c ? t[0].coins : 0; return { id: `s${i}`, nickname, roblox, coins, level: level(coins) }; }); s = { ...s, status: 'open', current: now, queue: rest }; }
       s = { ...s, status: showDone ? 'done' : s.status === 'done' ? 'open' : s.status };
     }
-    const x = s.settings, sign = JSON.stringify([x.look, x.show, x.texts, x.extra, x.colors, x.command, x.entryType, x.logo]);
+    const x = s.settings, sign = JSON.stringify([x.look, x.show, x.texts, x.extra, x.colors, x.fx, x.command, x.entryType, x.logo]);
     if (sign !== look) { const first = look === undefined; look = sign; await useLook(s); await document.fonts.ready; useColors(s); if (!first) { wipe(); quiet = true; onState(s); after(60, () => { quiet = false; }); return; } }
     useColors(s); onState(s);
   };

@@ -6,6 +6,8 @@ A viewer queue for TikTok LIVE, made for streamers who review or play Roblox gam
 
 ![The slim banner](docs/banner.png)
 
+![The Christmas theme, with snow, lights and a sleigh](docs/christmas.png)
+
 > Live Queue is an unofficial fan project. It is not made, approved or supported by TikTok or Roblox.
 
 ## What it does
@@ -15,6 +17,7 @@ A viewer queue for TikTok LIVE, made for streamers who review or play Roblox gam
 * Animated graphics for your stream: a queue list, a banner and a slim banner.
 * A Stop button that shows viewers the queue is done.
 * Change every color, font, shape, word, rule and sound, with a live preview.
+* Ready made themes, and effects you can mix: snow, snowflakes, stars, candy canes, a string of lights, presents, a snowstorm, and a sleigh when someone skips the whole queue.
 
 ## Use it on Windows
 

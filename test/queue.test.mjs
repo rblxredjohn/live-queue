@@ -174,6 +174,15 @@ test('look, words, sounds and own messages are checked, and one bad value never 
   assert.equal(new Queue({ v: 2, entries: [], settings: { title2: 'Old title', doneText: 'Bye' } }).s.settings.texts.title2, 'Old title');
   q.setSettings({ reset: 'words' }); assert.equal(st.texts.title2, 'Roblox games'); q.setSettings({ reset: 'look' }); assert.equal(st.look.shape, 'brick');
 });
+test('effects: off until you pick them, checked one by one, and old saved settings keep working', () => {
+  const q = new Queue(), st = q.s.settings; assert.deepEqual([st.fx.fall, st.fx.trim, st.fx.burst, st.fx.big], ['off', 'off', 'bricks', 'off']);
+  q.setSettings({ fx: { fall: 'snow', amount: 500, trim: 'nope', lights: 'chase', burst: 'gifts', big: 'sleigh', hack: 1 }, colors: { snow: '#CCEEFF' }, sounds: { voice: 'bells', volume: 30 } });
+  assert.deepEqual(st.fx, { fall: 'snow', amount: 100, trim: 'off', lights: 'chase', burst: 'gifts', big: 'sleigh' }); assert.equal(st.colors.snow, '#cceeff'); assert.deepEqual([st.sounds.voice, st.sounds.volume, st.sounds.skip], ['bells', 30, false]);
+  q.setSettings({ sounds: { voice: 'x' }, fx: 'x' }); assert.equal(st.sounds.voice, 'bells'); assert.equal(st.fx.fall, 'snow');
+  assert.deepEqual(new Queue(JSON.parse(JSON.stringify(q.s))).s.settings.fx, st.fx, 'kept after a restart'); q.setSettings({ reset: 'fx' }); assert.deepEqual(st.fx, DEFAULT_SETTINGS.fx);
+  const old = structuredClone(q.s); delete old.settings.fx; delete old.settings.colors.snow; delete old.settings.sounds.voice; old.settings.colors.title = '#123456';
+  const up = new Queue(old).s.settings; assert.deepEqual([up.fx.fall, up.colors.snow, up.colors.title, up.sounds.voice], ['off', '#ffffff', '#123456', 'toy']);
+});
 test('one turn per live, when switched on', () => {
   const q = new Queue(); q.setSettings({ oncePerLive: true }); say(q, 1, '!join Arsenal'); q.next(); q.next(); assert.equal(say(q, 1, '!join Arsenal'), 'had'); q.reset(); assert.equal(say(q, 1, '!join Arsenal'), 'joined');
 });

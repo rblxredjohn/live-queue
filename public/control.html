@@ -58,7 +58,7 @@
 
   <section class="tab two" data-page="design" hidden>
     <div class="cols">
-      <div class="panel wide"><h2>Color themes</h2><div class="row" id="themes"></div></div>
+      <div class="panel wide"><h2>Themes</h2><div class="row" id="themes"></div><p class="hint gap" id="themeNote">Christmas also switches on snow, lights and a sleigh. Change them under Effects.</p></div>
       <div class="panel"><h2>Colors</h2><div class="colors" id="colors"></div><button data-reset="colors">Reset colors</button></div>
       <div class="panel"><h2>Style</h2>
         <label class="set"><span>Shape</span><select data-set="look.shape"><option value="brick">Toy bricks</option><option value="flat">Rounded</option><option value="block">Square</option></select></label>
@@ -71,7 +71,17 @@
       <div class="panel"><h2>Animation</h2>
         <label class="set"><span>Movement</span><select data-set="look.motion"><option value="full">Everything moves</option><option value="calm">Calm</option><option value="off">No movement</option></select></label>
         <label class="set"><span>Each message stays <output></output></span><input type="range" min="3" max="20" data-set="look.seconds" data-unit=" sec"></label>
-        <label class="check"><input type="checkbox" data-set="show.confetti"><span>Flying bricks when someone skips</span></label>
+      </div>
+      <div class="panel"><h2>Effects</h2>
+        <label class="set"><span>What falls down</span><select data-set="fx.fall"><option value="off">Nothing</option><option value="snow">Snow</option><option value="flakes">Snowflakes</option><option value="stars">Gold stars</option><option value="candy">Candy canes</option></select></label>
+        <label class="set"><span>How much falls <output></output></span><input type="range" min="10" max="100" step="5" data-set="fx.amount" data-unit="%"></label>
+        <label class="set"><span>On the bricks</span><select data-set="fx.trim"><option value="off">Nothing</option><option value="snow">Snow on top</option><option value="lights">String of lights</option><option value="both">Snow and lights</option></select></label>
+        <label class="set"><span>Lights</span><select data-set="fx.lights"><option value="twinkle">Twinkle</option><option value="chase">Run along</option><option value="blink">Blink in turns</option><option value="steady">Stay on</option></select></label>
+        <h3>When someone skips</h3>
+        <label class="check"><input type="checkbox" data-set="show.confetti"><span>Let things fly</span></label>
+        <label class="set"><span>What flies</span><select data-set="fx.burst"><option value="bricks">Toy bricks</option><option value="flakes">Snowflakes</option><option value="gifts">Presents</option><option value="stars">Gold stars</option><option value="candy">Candy canes</option></select></label>
+        <label class="set"><span>Whole queue skip</span><select data-set="fx.big"><option value="off">Nothing extra</option><option value="sleigh">Sleigh flies past</option><option value="gifts">Presents rain down</option><option value="storm">Snowstorm</option></select></label>
+        <button data-reset="fx">Turn effects off</button>
       </div>
       <div class="panel"><h2>Show on stream</h2><div id="shows"></div>
         <label class="set"><span>People in the list</span><input type="number" min="1" max="12" data-set="overlayCount"></label></div>
@@ -108,6 +118,7 @@
       <label class="check"><input type="checkbox" data-set="sounds.join"><span>Someone joins</span><button type="button" data-play="join">Play</button></label>
       <label class="check"><input type="checkbox" data-set="sounds.skip"><span>Someone skips spots</span><button type="button" data-play="skip">Play</button></label>
       <label class="check"><input type="checkbox" data-set="sounds.front"><span>Someone skips the whole queue</span><button type="button" data-play="front">Play</button></label>
+      <label class="set"><span>Kind of sound</span><select data-set="sounds.voice"><option value="toy">Toy tune</option><option value="bells">Christmas bells</option></select></label>
       <label class="set"><span>Volume <output></output></span><input type="range" min="0" max="100" step="5" data-set="sounds.volume" data-unit="%"></label>
     </div>
     <div class="panel"><h2>Connection key</h2>

@@ -11,10 +11,13 @@ export const DEFAULT_SETTINGS = {
   maxQueue: 0,         // 0 = no limit. Gifters can still join a full queue
   overlayCount: 5,     // how many waiting people the stream shows
   command: '!join',    // the word viewers type
-  colors: { title: '#d62a2a', sign: '#f3f6fb', wait: '#47546c', front: '#ffc62b' },
+  colors: { title: '#d62a2a', sign: '#f3f6fb', wait: '#47546c', front: '#ffc62b', snow: '#ffffff' },
   look: { shape: 'brick', titleFont: 'bungee', listFont: 'rubik', size: 100, solid: 100, motion: 'full', seconds: 6 },
   show: { now: true, sender: true, coins: true, more: true, signs: true, levels: true, cells: true, title: true, confetti: true },
-  sounds: { join: false, skip: false, front: false, volume: 60 },
+  // Effects. fall = what falls down, trim = what hangs on the bricks, burst = what flies when someone skips,
+  // big = what happens when someone skips the whole queue.
+  fx: { fall: 'off', amount: 50, trim: 'off', lights: 'twinkle', burst: 'bricks', big: 'off' },
+  sounds: { join: false, skip: false, front: false, volume: 60, voice: 'toy' },
   // Every word on stream. {join} {game} {viewer} {spots} {count} {place} {coins} are filled in for you.
   texts: {
     title1: "I'm reviewing", title2: 'Roblox games', nowLabel: 'Now reviewing', noGame: '{viewer}, no game yet', more: 'and {count} more waiting',
@@ -29,8 +32,10 @@ export const DEFAULT_SETTINGS = {
 export const CHOICES = {
   shape: ['brick', 'flat', 'block'], motion: ['full', 'calm', 'off'],
   titleFont: ['bungee', 'rubik', 'lilita', 'titan', 'pixel', 'russo', 'bangers', 'cinzel'], listFont: ['rubik', 'fredoka', 'lilita', 'pixel', 'russo', 'oswald', 'cinzel'],
+  fall: ['off', 'snow', 'flakes', 'stars', 'candy'], trim: ['off', 'snow', 'lights', 'both'], lights: ['twinkle', 'chase', 'blink', 'steady'],
+  burst: ['bricks', 'flakes', 'gifts', 'stars', 'candy'], big: ['off', 'sleigh', 'gifts', 'storm'], voice: ['toy', 'bells'],
 };
-const RANGES = { size: [80, 130], solid: [30, 100], seconds: [3, 20], volume: [0, 100] };
+const RANGES = { size: [80, 130], solid: [30, 100], seconds: [3, 20], volume: [0, 100], amount: [10, 100] };
 const MUST = new Set(['title2', 'doneTitle', 'joinA', 'spot', 'spots', 'noGame', 'nowLabel', 'cell', 'cellAll', 'slimCell', 'slimAll', 'levelA']); // a blank here would leave an empty brick
 export const MAX_TIERS = 8;
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -360,11 +365,12 @@ export class Queue {
     if (p.reset === 'colors') { st.colors = { ...D.colors }; st.tiers = st.tiers.map(({ coins, spots }) => ({ coins, spots })); }
     if (p.reset === 'words') { st.texts = { ...D.texts }; st.extra = []; }
     if (p.reset === 'look') { st.look = { ...D.look }; st.show = { ...D.show }; }
+    if (p.reset === 'fx') st.fx = { ...D.fx };
     each('colors', (k, v) => { if (COLOR.test(v)) st.colors[k] = v.toLowerCase(); });
     each('texts', (k, v) => { if (typeof v === 'string') st.texts[k] = v.trim().slice(0, 60) || (MUST.has(k) ? D.texts[k] : ''); });
     each('show', (k, v) => { st.show[k] = !!v; });
-    each('look', (k, v) => { if (CHOICES[k]?.includes(v)) st.look[k] = v; else if (RANGES[k]) st.look[k] = int(v, ...RANGES[k], st.look[k]); });
-    each('sounds', (k, v) => { st.sounds[k] = k === 'volume' ? int(v, ...RANGES.volume, st.sounds.volume) : !!v; });
+    const choose = (part) => each(part, (k, v) => { if (CHOICES[k]) { if (CHOICES[k].includes(v)) st[part][k] = v; } else if (RANGES[k]) st[part][k] = int(v, ...RANGES[k], st[part][k]); else st[part][k] = !!v; });
+    choose('look'); choose('fx'); choose('sounds');
     if (Array.isArray(p.extra)) st.extra = p.extra.slice(0, 8).map((m) => ({ a: String(m?.a ?? '').trim().slice(0, 40), b: String(m?.b ?? '').trim().slice(0, 50) })).filter((m) => m.a);
     return this.done('settings');
   }

@@ -1,6 +1,7 @@
 // How big each stream graphic is, in its own units. The pages and the app both use this, so the sizes shown in the app are right.
 const Sizes = {
-  gaps: (s) => (s.look.shape === 'brick' ? { step: .45, top: .95 } : { step: .24, top: .25 }),
+  lights: (s) => (['lights', 'both'].includes(s.fx?.trim) ? 1.45 : 0), // room above the bricks for the string of lights
+  gaps: (s) => (s.look.shape === 'brick' ? { step: .45, top: .95 + Sizes.lights(s) } : { step: .24, top: (['snow', 'both'].includes(s.fx?.trim) ? .5 : .25) + Sizes.lights(s) }),
   row: (s) => 1.95 * s.look.size / 100,
   list(s) {
     const { step, top } = Sizes.gaps(s), now = s.show.now ? 5.1 + step : 0;

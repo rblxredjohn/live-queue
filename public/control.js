@@ -202,6 +202,8 @@ function drawLinks(s) {
 // ---------- every other setting: a control with data-set="look.size" saves itself ----------
 const THEMES = {
   'Toy box': { colors: { title: '#d62a2a', sign: '#f3f6fb', wait: '#47546c', front: '#ffc62b' }, levels: LEVELS },
+  Christmas: { colors: { title: '#c01a20', sign: '#f7fbff', wait: '#1e5038', front: '#ffcd45', snow: '#ffffff' }, levels: ['#2c8a4b', '#2a76c0', '#7c3f9e', '#b32d55', '#b9551b', '#127a80', '#8a4b2a', '#4a5aa8'],
+    fx: { fall: 'snow', amount: 50, trim: 'both', lights: 'twinkle', burst: 'flakes', big: 'sleigh' } },
   Night: { colors: { title: '#5a2bd6', sign: '#1b2036', wait: '#2b3454', front: '#ffd45c' }, levels: ['#1f7a86', '#2766d6', '#5b49e0', '#9238cc', '#cc3a86', '#d1553a', '#3a7d4c', '#6d5a8f'] },
   Candy: { colors: { title: '#e8458b', sign: '#fff5fa', wait: '#8566b3', front: '#ffdf5e' }, levels: ['#2f9e79', '#3388d6', '#7d5fe0', '#d6508f', '#e0672c', '#1f97a8', '#b0527c', '#5a62d0'] },
   Forest: { colors: { title: '#2b6b3d', sign: '#f3f1e3', wait: '#4b4b3c', front: '#e9b934' }, levels: ['#5f8a34', '#2b7a70', '#3a6b9f', '#824a86', '#b0522b', '#7c6a1f', '#8a3d3d', '#4a5a8a'] },
@@ -222,7 +224,13 @@ $('listFont').replaceChildren(...['rubik', 'fredoka', 'lilita', 'pixel', 'russo'
 const setting = (path, extra = {}) => { const i = el('input', extra); i.dataset.set = path; return i; };
 $('shows').replaceChildren(...Object.entries(SHOWS).map(([k, t]) => el('label', { className: 'check' }, setting(`show.${k}`, { type: 'checkbox' }), el('span', { textContent: t }))));
 $('words').replaceChildren(...Object.entries(WORDS).map(([h, list]) => el('div', { className: 'panel' }, el('h2', { textContent: h }), ...Object.entries(list).map(([k, t]) => el('label', { className: 'set' }, el('span', { textContent: t }), setting(`texts.${k}`, { maxLength: 60 }))))));
-$('themes').replaceChildren(...Object.entries(THEMES).map(([name, t]) => el('button', { type: 'button', onclick: () => act('settings', { settings: { colors: t.colors, tiers: S.settings.tiers.map((x, i) => ({ ...x, color: t.levels[i] })) } }) },
+// Leaving Christmas takes its effects along, unless you changed them. Then they are yours and stay.
+const same = (a, b) => Object.keys(b).every((k) => a[k] === b[k]);
+function pickTheme(t) {
+  const now = Object.values(THEMES).find((x) => x.fx && same(S.settings.fx, x.fx));
+  act('settings', { settings: { ...(now && !t.fx ? { reset: 'fx' } : {}), colors: t.colors, tiers: S.settings.tiers.map((x, i) => ({ ...x, color: t.levels[i] })), ...(t.fx ? { fx: t.fx } : {}) } });
+}
+$('themes').replaceChildren(...Object.entries(THEMES).map(([name, t]) => el('button', { type: 'button', onclick: () => pickTheme(t) },
   el('i', {}, ...[t.colors.title, t.colors.sign, t.colors.wait, ...t.levels.slice(0, 3), t.colors.front].map((c) => { const b = el('span'); b.style.background = c; return b; })), name)));
 document.addEventListener('change', (e) => {
   const path = e.target.dataset?.set; if (!path) return; const [a, b] = path.split('.'), v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -237,7 +245,7 @@ function fillSettings(s) {
   const colorsNow = JSON.stringify([st.colors, st.tiers]);
   if (colorsNow !== colorSign && document.activeElement?.type !== 'color') {
     colorSign = colorsNow; const one = (value, label, save) => { const i = el('input', { type: 'color', value }); i.onchange = () => save(i.value); return el('label', {}, i, label); };
-    $('colors').replaceChildren(...[['title', 'Title'], ['sign', 'Signs'], ['wait', 'Waiting list'], ['front', 'Whole queue']].map(([k, t]) => one(st.colors[k], t, (v) => { document.activeElement.blur(); act('settings', { settings: { colors: { [k]: v } } }); })),
+    $('colors').replaceChildren(...[['title', 'Title'], ['sign', 'Signs'], ['wait', 'Waiting list'], ['front', 'Whole queue'], ['snow', 'Snow']].map(([k, t]) => one(st.colors[k], t, (v) => { document.activeElement.blur(); act('settings', { settings: { colors: { [k]: v } } }); })),
       ...st.tiers.map((t, i) => one(t.color || LEVELS[i % LEVELS.length], coins(t.coins), (v) => { document.activeElement.blur(); act('settings', { settings: { tiers: S.settings.tiers.map((x, k) => (k === i ? { ...x, color: v } : x)) } }); })));
   }
   document.querySelectorAll('[data-set]').forEach((i) => { if (document.activeElement === i) return; const v = i.dataset.set.split('.').reduce((o, k) => o?.[k], st); if (i.type === 'checkbox') i.checked = !!v; else i.value = v ?? ''; if (i.type === 'range') showValue(i); });
@@ -287,6 +295,13 @@ let audio;
 function play(kind) {
   audio ??= new AudioContext(); audio.resume(); const vol = (S.settings.sounds.volume / 100) ** 1.6 * .5, t = audio.currentTime + .02;
   const note = (f, at, len, type = 'triangle', g = 1) => { const o = audio.createOscillator(), a = audio.createGain(); o.type = type; o.frequency.value = f; a.gain.setValueAtTime(0, t + at); a.gain.linearRampToValueAtTime(vol * g, t + at + .012); a.gain.exponentialRampToValueAtTime(.0001, t + at + len); o.connect(a).connect(audio.destination); o.start(t + at); o.stop(t + at + len + .02); };
+  if (S.settings.sounds.voice === 'bells') {
+    const bell = (f, at, len = .9, g = .7) => [[1, 1], [2, .35], [2.76, .3], [5.4, .12]].forEach(([k, a]) => note(f * k, at, len / k ** .6, 'sine', g * a)), shake = (at) => [4200, 5300, 6700].forEach((f) => note(f, at, .09, 'sine', .16));
+    if (kind === 'join') { bell(1047, 0, .7); bell(1319, .1, .8); }
+    if (kind === 'skip') { [784, 988, 1175, 1568].forEach((f, i) => bell(f, i * .09)); [0, .18, .36].forEach(shake); }
+    if (kind === 'front') { for (let i = 0; i < 9; i++) shake(i * .15); [784, 1047, 1319, 1568].forEach((f, i) => bell(f, i * .15)); [1047, 1319, 1568, 2093].forEach((f) => bell(f, .66, 1.7, .5)); }
+    return;
+  }
   if (kind === 'join') { note(520, 0, .12); note(780, .07, .16); }
   if (kind === 'skip') [523, 659, 784, 1047].forEach((f, i) => note(f, i * .07, .26));
   if (kind === 'front') { [392, 523, 659, 784].forEach((f, i) => note(f, i * .11, .3, 'square', .35)); [523, 659, 784, 1047].forEach((f) => note(f, .5, 1.1, 'triangle', .6)); }

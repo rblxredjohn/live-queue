@@ -16,13 +16,13 @@
   #logo { position: absolute; object-fit: contain; object-position: right bottom; z-index: 1; transition: opacity .3s; }
 </style></head>
 <body><div id="stage"></div><canvas id="sparks"></canvas>
-<script src="/sizes.js"></script><script src="/brick.js"></script>
+<script src="/sizes.js"></script><script src="/brick.js"></script><script src="/effects.js"></script>
 <script>
 const slim = params.has('slim'), still = params.has('still'), X = .5, W = 26;
 document.body.classList.toggle('tall', !slim);
 let S = null, sign = '', titleB, smallB, infoB, sayB, logo, cells = [], page = 0, timers = [];
 const later = (ms, fn) => { timers.push(after(ms, fn)); };
-function wipe() { for (const b of [...bricks]) b.remove(); logo?.remove(); logo = titleB = smallB = infoB = sayB = null; cells = []; timers = []; clock.timers.length = 0; sparks.length = 0; S = null; }
+function wipe() { for (const b of [...bricks]) b.remove(); logo?.remove(); logo = titleB = smallB = infoB = sayB = null; cells = []; timers = []; clock.timers.length = 0; clearEffects(); S = null; }
 
 const letters = (b, text, size, max) => { const t = el('big deep'); for (const ch of text) { const i = document.createElement('i'); i.textContent = ch; t.append(i); } b.face.append(t); fit(t, size, max); return t; };
 function writeTitle() {
@@ -46,11 +46,12 @@ function addLogo(x, y, w, h) {
 
 function build(first) {
   timers.forEach(cancel); timers = []; for (const b of [titleB, smallB, infoB, sayB, ...cells]) b?.remove(); logo?.remove(); cells = []; logo = titleB = smallB = infoB = sayB = null; page = 0;
+  const lights = Sizes.lights(S.settings); document.documentElement.style.fontSize = lights ? `min(calc(100vw / 27), calc(100vh / ${Sizes.banner(S.settings, slim, still).toFixed(2)}))` : ''; // stays inside the size you already set in your stream
   let y = TOP, k = 0; const done = S.status === 'done', put = (b) => { b.y.to = b.y.v = y; if (!still) b.drop(-8, 100 + 120 * k++); return b; };
   if (!slim && (TEXT.title1 || S.settings.logo)) {
     let right = 1.8;
     if (TEXT.title1) { smallB = new Brick({ w: 13, h: 2.3, x: 1.8, z: 1, cls: 'mid' }); const t = el('', say('title1')); t.style.cssText = 'font-weight:800;white-space:nowrap'; smallB.fill(t); fit(t, 1.55, 17); smallB.size(Math.min(20, t.scrollWidth / REM() + 1.9), 2.3); put(smallB); right += smallB.w + .6; }
-    addLogo(Math.max(right, 19), .15, 25.6 - Math.max(right, 19), y + 2.3 - .15 + STEP * .2); y += 2.3 + STEP;
+    addLogo(Math.max(right, 19), .15 + lights, 25.6 - Math.max(right, 19), y + 2.3 - .15 - lights + STEP * .2); y += 2.3 + STEP;
   }
   if (SHOW.title || (slim && done)) { titleB = new Brick({ w: W, h: slim ? 2.9 : 3.9, x: X, z: 2, cls: 'mid' }); if (slim) addLogo(X + .4, y + .22, 2.7, 2.3); writeTitle(); put(titleB); y += titleB.h + STEP; }
   if ((!slim && (SHOW.signs || done)) || (slim && still)) { infoB = new Brick({ w: slim ? W : 23.4, h: slim ? 2.1 : 3.9, x: slim ? X : 1.8, z: 3, cls: 'two' }); two(infoB, slim ? { a: [say('joinA'), say('joinB')].filter(Boolean).join('. ') } : infoPages()[0]); put(infoB); y += infoB.h + STEP; }
@@ -100,5 +101,5 @@ function draw(s) {
   if (was.status === s.status) return;
   if (s.status === 'done') stop(); else build();
 }
-listen(draw, (m) => { const b = cells.find((x) => x.level === m.level); if (!b) return; b.z += 40; if (LOOK.motion !== 'off') b.grow.s += 6; b.hop(9); burst(b.x.to + b.w / 2, b.y.to + 1, m.front ? party() : [b.color, SKIN.front[0], '#ffffff'], m.front ? 60 : 18, m.front ? 1.5 : 1); after(700, () => { b.z -= 40; }); }, wipe);
+listen(draw, (m) => { if (m.front) bigMoment(); const b = cells.find((x) => x.level === m.level); if (!b) return; b.z += 40; if (LOOK.motion !== 'off') b.grow.s += 6; b.hop(9); burst(b.x.to + b.w / 2, b.y.to + 1, m.front ? party() : [b.color, SKIN.front[0], '#ffffff'], m.front ? 60 : 18, m.front ? 1.5 : 1); after(700, () => { b.z -= 40; }); }, wipe);
 </script></body></html>
